@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BankaAjandam | Bankacılık Kredi,Kredi Kartı, Gecikme Takip Sistemi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bank: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    @media print {body.plan-print main > :not(section:last-child),body.plan-print main > section:last-child > :not(#view-plan),body.plan-print > .print-only {display:none!important;} body.plan-print #view-plan {display:block!important;} body.plan-print #planReport table {font-size:10px;} body.plan-print #planReport tr {break-inside:avoid;} body.plan-print #planReport .overflow-x-auto {overflow:visible;} }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200">
+
+    <!-- Üst Bildirim (Toast) Alanı -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Üst Navigasyon / Header -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+                <!-- Marka & Başlık -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 via-blue-800 to-blue-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-building-columns text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">BankaAjandam</h1>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">Gelişmiş Banka Ödeme Takip Sistemi</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" id="headerCurrentDate">Yükleniyor...</p>
+                    </div>
+                </div>
+
+                <!-- Sağ Aksiyon Butonları -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="openProductModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Banka Kaydı Ekle</span>
+                    </button>
+
+                    <button onclick="openJsonModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-blue-950 dark:hover:bg-blue-900 text-white text-sm font-semibold border border-slate-700 dark:border-blue-800 transition cursor-pointer" title="JSON Veri Girişi, Önizleme & Yedekleme">
+                        <i class="fa-solid fa-code text-emerald-400"></i>
+                        <span>JSON Giriş / Aktar</span>
+                    </button>
+
+                    <button onclick="exportBankCSV()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="CSV Dışa Aktar">
+                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                        <span class="hidden md:inline">CSV</span>
+                    </button>
+
+                    <button onclick="window.print()" class="inline-flex items-center justify-center p-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Yazdır">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
+
+                    <button onclick="toggleTheme()" class="inline-flex items-center justify-center p-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer" title="Tema Değiştir">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Yazdırma Başlığı -->
+    <div class="hidden print-only p-6 border-b border-slate-300 mb-4">
+        <h1 class="text-2xl font-bold">Bankacılık Vade ve Gecikme Takip Raporu</h1>
+        <p class="text-sm text-slate-600" id="printReportDate"></p>
+    </div>
+
+    <!-- Ana İçerik -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Örnek Banka Verisi Uyarı Bandı -->
+        <div id="sampleDataBanner" class="hidden bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
+            <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-landmark"></i>
+                </span>
+                <p class="text-xs sm:text-sm text-blue-950 dark:text-blue-200">
+                    <strong>Henüz banka verisi yüklenmedi.</strong> Başlamak için JSON dosyanızı yükleyin. Değişiklikleri saklamak için çıkmadan önce JSON yedeği indirin.
+                </p>
+            </div>
+            <button onclick="openJsonModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+                JSON Yükle
+            </button>
+        </div>
+
+        <!-- 1. BANKACILIK ÖZET KPI PANELİ -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Toplam Banka Borcu -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Toplam Banka Borcu</span>
+                    <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white" id="kpiTotalBankDebt">₺0,00</div>
+                    <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400" id="kpiProductBreakdown">KMH • Kart • Kredi</div>
+                </div>
+            </div>
+
+            <!-- Gecikmeler (Toplam & İşlenen Faiz) -->
+            <div class="bg-red-50/75 dark:bg-red-950/25 rounded-2xl p-4 sm:p-5 border border-red-200 dark:border-red-900/60 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-red-700 dark:text-red-400">Gecikme Bakiyesi</span>
+                    <div class="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-xl sm:text-2xl font-extrabold text-red-700 dark:text-red-400" id="kpiOverdueDebt">₺0,00</div>
+                    <div class="mt-1 text-[11px] font-medium text-red-600 dark:text-red-300" id="kpiOverdueStats">0 kalem • Maks 0 gün</div>
+                </div>
+            </div>
+
+            <!-- Vadesi Gelen / Yaklaşan Tutar -->
+            <div class="bg-amber-50/60 dark:bg-amber-950/20 rounded-2xl p-4 sm:p-5 border border-amber-200/80 dark:border-amber-900/50 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-400">Vadesi Gelen / Yakın</span>
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-xl sm:text-2xl font-extrabold text-amber-700 dark:text-amber-400" id="kpiDueSoonAmount">₺0,00</div>
+                    <div class="mt-1 text-[11px] text-amber-800/80 dark:text-amber-300/80" id="kpiDueSoonCount">0 vade (Bugün + 14 Gün)</div>
+                </div>
+            </div>
+
+            <!-- Gecikmeden 1 Ay Almak İçin Gereken Tutar -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-blue-200 dark:border-blue-900/60 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">1 Ay Öne Alma Yükü</span>
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                        <i class="fa-solid fa-forward-step"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-xl sm:text-2xl font-extrabold text-blue-700 dark:text-blue-400" id="kpiRolloverNeeded">₺0,00</div>
+                    <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Gecikmesiz / sonraki devre için</div>
+                </div>
+            </div>
+
+            <!-- Toplam İşlenen / Tahmini Faiz -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">İşlenen / Tahmini Faiz</span>
+                    <div class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <i class="fa-solid fa-percent"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="text-xl sm:text-2xl font-extrabold text-rose-600 dark:text-rose-400" id="kpiTotalInterest">₺0,00</div>
+                    <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">KMH, kart ve kredi faiz yükü</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ANA SEKMELER: GECİKMELER (GÜN GÜN) | VADESİ GELENLER | BANKA & ÜRÜNLER -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 pt-3 gap-2 no-print">
+                <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-2 sm:pb-0 w-full sm:w-auto">
+                    <!-- SEKME 1: GECİKMELER (GÜN GÜN) -->
+                    <button onclick="switchTab('delays')" id="tabBtn-delays" class="flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-bold border-b-2 border-red-600 text-red-600 dark:text-red-400 whitespace-nowrap transition cursor-pointer">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                        <span>Gecikmeler (Gün Gün)</span>
+                        <span id="badge-delays" class="px-2 py-0.5 text-xs font-extrabold rounded-full bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300">0</span>
+                    </button>
+
+                    <!-- SEKME 2: VADESİ GELENLER -->
+                    <button onclick="switchTab('due')" id="tabBtn-due" class="flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 whitespace-nowrap transition cursor-pointer">
+                        <i class="fa-solid fa-bell"></i>
+                        <span>Vadesi Gelenler</span>
+                        <span id="badge-due" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300">0</span>
+                    </button>
+
+                    <!-- SEKME 3: BANKA & ÜRÜNLER (TÜMÜ + 89/90 GÜN SİMÜLATÖRÜ) -->
+                    <button onclick="switchTab('products')" id="tabBtn-products" class="flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 whitespace-nowrap transition cursor-pointer">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>Banka & Ürünler</span>
+                        <span id="badge-products" class="px-2 py-0.5 text-xs font-bold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+                    </button>
+                <button onclick="switchTab('plan')" id="tabBtn-plan" class="flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 whitespace-nowrap"><i class="fa-solid fa-calendar-days"></i> Ödeme Planı Oluştur</button>
+</div>
+
+                <!-- Hızlı Ürün Filtresi -->
+                <div class="flex items-center gap-2 pb-2">
+                    <select id="globalBankFilter" onchange="renderAll()" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Tüm Bankalar</option>
+                    </select>
+                    <select id="globalProductFilter" onchange="renderAll()" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Tüm Ürünler</option>
+                        <option value="EK_HESAP">Ek Hesap (KMH)</option>
+                        <option value="KREDI_KARTI">Kredi Kartı</option>
+                        <option value="KREDI">Kredi</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- GÖRÜNÜM 1: GECİKMELER (GÜN GÜN DETAYLI TAKİP)                  -->
+            <!-- =============================================================== -->
+            <div id="view-delays" class="p-4 sm:p-5 space-y-5">
+                <!-- Üst Gecikme Özet & Gün Gün Görünüm Başlığı -->
+                <div class="bg-gradient-to-r from-slate-700 via-slate-700 to-slate-800 rounded-2xl p-5 text-white shadow-md flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-calendar-xmark"></i> GÜN GÜN GECİKME ANALİZİ & 90 GÜN SINIR TAKİBİ
+                        </div>
+                        <h2 class="text-xl font-bold">Gecikmiş Banka Kalemleri (Gün Bazlı Kırılım)</h2>
+                        <p class="text-xs sm:text-sm text-slate-100 mt-1">
+                            Her gecikmiş ürün için tam gecikme günü, günlük işleyen tahmini faiz artışı ve 90 gün yasal takip eşiğine kalan gün sayısı hesaplanır.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 w-full lg:w-auto">
+                        <div class="bg-black/25 backdrop-blur-sm rounded-xl p-3 border border-white/15">
+                            <div class="text-[11px] text-slate-100">Gecikmedeki Toplam Bakiye</div>
+                            <div class="text-lg sm:text-xl font-extrabold mt-0.5" id="delaysBannerBalance">₺0,00</div>
+                        </div>
+                        <div class="bg-black/25 backdrop-blur-sm rounded-xl p-3 border border-white/15">
+                            <div class="text-[11px] text-slate-100">Günlük Tahmini Faiz Artışı</div>
+                            <div class="text-lg sm:text-xl font-extrabold text-amber-200 mt-0.5" id="delaysBannerDailyAccrual">+₺0,00/gün</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="delayTabs" class="flex flex-wrap sm:flex-nowrap gap-1 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></div><div id="delayOverview" class="space-y-2.5"></div><!-- Gün Gün Gecikme Tablosu (Masaüstü) -->
+                <div id="delaysTableWrapper" class="hidden md:block overflow-x-auto rounded-xl border border-red-200/80 dark:border-red-900/50">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-red-50/90 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900/60 text-[11px] font-bold uppercase tracking-wider text-red-900 dark:text-red-300">
+                                <th class="py-3.5 px-4">Gecikme Günü</th>
+                                <th class="py-3.5 px-3">Banka & Ürün</th>
+                                <th class="py-3.5 px-3">Vade / Ekstre Durumu</th>
+                                <th class="py-3.5 px-3 text-right">Gecikme / Borç Tutarı</th>
+                                <th class="py-3.5 px-3 text-right">1 Ay Öne Alma Tutarı</th>
+                                <th class="py-3.5 px-4 text-right no-print">Aksiyon</th>
+                            </tr>
+                        </thead>
+                        <tbody id="delaysTableBody" class="divide-y divide-red-100 dark:divide-red-900/30 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <!-- Gün Gün Gecikme Kartları (Mobil & Detay Gün Gün Görünümü) -->
+                <div id="delaysCardsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+                <!-- Gecikme Yok Durumu -->
+                <div id="noDelaysState" class="hidden py-12 text-center bg-emerald-50/50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200 dark:border-emerald-900/40">
+                    <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                        <i class="fa-solid fa-check-double"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-emerald-900 dark:text-emerald-300">Gecikmiş Banka Kalemi Bulunmuyor</h3>
+                    <p class="text-sm text-emerald-700 dark:text-emerald-400/80 mt-1">Tüm ek hesap, kredi kartı ve kredi vadeleriniz güncel durumda.</p>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- GÖRÜNÜM 2: VADESİ GELENLER (AYRI GÖRÜNÜM)                       -->
+            <!-- =============================================================== -->
+            <div id="view-due" class="hidden p-4 sm:p-5 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/80 dark:bg-amber-950/25 p-4 rounded-2xl border border-amber-200 dark:border-amber-900/50">
+                    <div>
+                        <h2 class="text-lg font-bold text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-check text-amber-600"></i> Vadesi Gelen ve Yaklaşan Banka Ödemeleri
+                        </h2>
+                        <p class="text-xs sm:text-sm text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                            Gecikmeye düşmeden 1 ay ilerleyebilmek için gereken tutarları ve vade yakınlığına göre sıralı banka yükümlülüklerini inceleyin.
+                        </p>
+                    </div>
+                    <div class="text-left sm:text-right shrink-0">
+                        <span class="text-xs text-amber-700 dark:text-amber-400 block">Vadesi Gelen Toplam</span>
+                        <span id="dueTabTotal" class="text-xl font-extrabold text-amber-900 dark:text-amber-200">₺0,00</span>
+                    </div>
+                </div>
+
+                <!-- Vade Grupları: Bugün / Vadesi Geldi, 1-7 Gün, 8-30 Gün -->
+                <div id="dueItemsContainer" class="space-y-6"></div>
+
+                <div id="noDueState" class="hidden py-12 text-center bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-800">
+                    <i class="fa-regular fa-calendar text-3xl text-slate-400 mb-2 block"></i>
+                    <h3 class="text-base font-bold text-slate-700 dark:text-slate-300">Yaklaşan Vade Kaydı Yok</h3>
+                    <p class="text-xs text-slate-500 mt-1">Seçili filtrelerde vadesi gelen banka ürünü bulunmuyor.</p>
+                </div>
+            </div>
+
+            <!-- =============================================================== -->
+            <!-- GÖRÜNÜM 3: BANKA & ÜRÜNLER + 89/90 GÜN EKSTRE ÇAKIŞMA SİMÜLATÖRÜ -->
+            <!-- =============================================================== -->
+            <div id="view-products" class="hidden p-4 sm:p-5 space-y-6">
+                <!-- 89. Gün / 90 Gün Ardışık Ekstre Çakışma & Zincirleme Kapanma Simülatörü -->
+                <div class="bg-slate-900 text-white rounded-2xl p-5 border border-slate-800 shadow-lg space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold mb-1">
+                                <i class="fa-solid fa-link"></i> 89 / 90 GÜN ARDIŞIK EKSTRE ÇAKIŞMA & ZİNCİR MANTIĞI
+                            </div>
+                            <h3 class="text-lg font-bold">Kredi Kartı 89. Gün Ödeme & Zincir Kapanma Simülatörü</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">
+                                Ardışık ekstrelerde 89. gün eşiğinde yapılan ödemenin zincirleme dönemleri nasıl sıfırladığını veya 90 gün sınırını nasıl ötelediğini simüle edin.
+                            </p>
+                        </div>
+                        <div class="text-xs bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700">
+                            <span class="text-slate-400">Kural:</span> <strong class="text-emerald-400">90. Gün</strong> öncesi (örn. 89. gün) en eski/zincir ekstre kapanırsa ardışık takip zinciri kırılır.
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Mevcut Gecikme Günü (1-95)</label>
+                            <input type="number" id="simCurrentDay" value="89" min="1" max="120" oninput="runChainSimulator()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm font-bold text-amber-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Ardışık Ekstre Sayısı</label>
+                            <input type="number" id="simChainedCount" value="3" min="1" max="6" oninput="runChainSimulator()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-300 mb-1">En Eski Ekstre / Kapanış Tutarı (₺)</label>
+                            <input type="number" id="simOldestStatement" value="18500" min="0" step="100" oninput="runChainSimulator()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-300 mb-1">89. Günde Yapılacak Ödeme (₺)</label>
+                            <input type="number" id="simPaymentAmount" value="18500" min="0" step="100" oninput="runChainSimulator()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-emerald-600/60 text-sm font-bold text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div id="chainSimResultBox" class="p-4 rounded-xl bg-slate-800/80 border border-slate-700 text-xs sm:text-sm space-y-1.5"></div>
+                </div>
+
+                <!-- Ürün Kartları Listesi -->
+                <div id="productsGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+<div id="view-plan" class="hidden p-4 sm:p-5 space-y-5">
+<div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 p-4 no-print space-y-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-xl font-bold">Aylık Ödeme Planı</h2><p class="text-xs text-slate-500">Seçilen ayın tamamı • Devreden borçlar hariç</p></div><div class="flex gap-2"><button onclick="printPlan()" class="border rounded-xl px-4 py-2 text-sm dark:border-slate-700"><i class="fa-solid fa-print"></i> Yazdır / PDF</button><button onclick="exportPlanCSV()" class="bg-emerald-600 text-white rounded-xl px-4 py-2 text-sm font-semibold"><i class="fa-solid fa-file-csv"></i> CSV İndir</button></div></div><div class="flex flex-wrap items-center gap-2"><button aria-label="Önceki ay" onclick="shiftPlanMonth(-1)" class="rounded-xl border px-4 py-3 dark:border-slate-600"><i class="fa-solid fa-chevron-left"></i></button><div class="flex items-center gap-3 rounded-xl bg-white dark:bg-slate-900 border dark:border-slate-700 px-4 py-2"><i class="fa-regular fa-calendar text-blue-600 text-xl"></i><div><label for="planMonth" class="block text-xs text-slate-500">Rapor dönemi</label><input id="planMonth" type="month" onchange="renderPlan()" class="font-bold text-lg bg-transparent"></div></div><button aria-label="Sonraki ay" onclick="shiftPlanMonth(1)" class="rounded-xl border px-4 py-3 dark:border-slate-600"><i class="fa-solid fa-chevron-right"></i></button><button onclick="setPlanMonth(0)" class="rounded-xl border px-3 py-2 text-sm dark:border-slate-600">Bu ay</button><button onclick="setPlanMonth(1)" class="rounded-xl border px-3 py-2 text-sm dark:border-slate-600">Gelecek ay</button><button onclick="renderPlan()" class="bg-blue-600 text-white rounded-xl px-4 py-3 text-sm font-semibold">Liste Oluştur</button></div></div>
+<div id="planReport" class="space-y-5"></div></div>        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: BANKA ÜRÜNÜ EKLEME / DÜZENLEME (EK HESAP / KART / KREDİ)    -->
+    <!-- ===================================================================== -->
+    <div id="productModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
+                <h3 id="productModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Bankacılık Ürünü Kaydı</h3>
+                <button onclick="closeProductModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="productForm" onsubmit="saveProductForm(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="editProductId">
+
+                <!-- Ürün Tipi Seçimi -->
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-2">Bankacılık Ürün Tipi *</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="productType" value="EK_HESAP" checked onchange="toggleProductFields()" class="peer sr-only">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50/70 dark:peer-checked:bg-blue-950/40 text-center text-xs sm:text-sm font-bold transition">
+                                <i class="fa-solid fa-wallet block mb-1 text-blue-600"></i> Ek Hesap (KMH)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="productType" value="KREDI_KARTI" onchange="toggleProductFields()" class="peer sr-only">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/70 dark:peer-checked:bg-indigo-950/40 text-center text-xs sm:text-sm font-bold transition">
+                                <i class="fa-regular fa-credit-card block mb-1 text-indigo-600"></i> Kredi Kartı
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="productType" value="KREDI" onchange="toggleProductFields()" class="peer sr-only">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 dark:peer-checked:bg-emerald-950/40 text-center text-xs sm:text-sm font-bold transition">
+                                <i class="fa-solid fa-hand-holding-dollar block mb-1 text-emerald-600"></i> Kredi
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Ortak Banka & Başlık Bilgileri -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Banka Adı *</label>
+                        <input type="text" id="pBankName" required placeholder="Örn: Garanti BBVA, İş Bankası, Yapı Kredi..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Ürün / Hesap / Kart Adı *</label>
+                        <input type="text" id="pTitle" required placeholder="Örn: Ticari KMH, Bonus Platinum, İhtiyaç Kredisi..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+
+                <!-- Ortak Vade & Gecikme / Faiz Bilgileri -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Son Ödeme / Vade Tarihi *</label>
+                        <input type="date" id="pDueDate" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Manuel Gecikme Günü (Opsiyonel)</label>
+                        <input type="number" id="pManualDelayDays" min="0" placeholder="Otomatik hesaplanır" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                        <span class="text-[10px] text-slate-400">Boş bırakılırsa vade tarihinden hesaplanır.</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Aylık Faiz Oranı (%)</label>
+                        <input type="number" id="pMonthlyRate" step="0.01" min="0" value="5.00" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+
+                <!-- ALAN GRUBU A: EK HESAP (KMH) -->
+                <div id="fields-EK_HESAP" class="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/25 border border-blue-200 dark:border-blue-900/50 space-y-3">
+                    <div class="text-xs font-bold uppercase text-blue-800 dark:text-blue-300">Ek Hesap (KMH) Parametreleri</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Ek Hesap Limiti (₺) *</label>
+                            <input type="number" id="kmhLimit" step="0.01" min="0" value="100000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Toplam Kullanım Tutarı (₺) *</label>
+                            <input type="number" id="kmhUsed" step="0.01" min="0" value="68500" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Kullanımda Kaçıncı Gün?</label>
+                            <input type="number" id="kmhDayCount" min="0" value="24" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Gecikmeden 1 Ay Alınması İçin Gereken Tutar (₺)</label>
+                            <input type="number" id="kmhRolloverAmount" step="0.01" min="0" placeholder="Boşsa hesaplanır (faiz + asgari/devir)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">İşleyen / Tahmini Faiz Tutarı (₺)</label>
+                            <input type="number" id="kmhAccruedInterest" step="0.01" min="0" placeholder="Boşsa gün & orandan hesaplanır" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ALAN GRUBU B: KREDİ KARTI -->
+                <div id="fields-KREDI_KARTI" class="hidden p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-200 dark:border-indigo-900/50 space-y-3">
+                    <div class="text-xs font-bold uppercase text-indigo-800 dark:text-indigo-300">Kredi Kartı Ekstre & 89/90 Gün Zincir Parametreleri</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Kart Limiti (₺)</label>
+                            <input type="number" id="ccLimit" step="0.01" min="0" value="150000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Ekstre Tutarı (₺) *</label>
+                            <input type="number" id="ccStatementAmount" step="0.01" min="0" value="42000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Asgari Ödeme Tutarı (₺)</label>
+                            <input type="number" id="ccMinPayment" step="0.01" min="0" value="16800" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Ardışık Ekstre Sayısı</label>
+                            <input type="number" id="ccChainedCount" min="1" max="12" value="3" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">89. Gün Kapanış / Zincir Tutarı (₺)</label>
+                            <input type="number" id="ccDay89Amount" step="0.01" min="0" value="16800" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">İşleyen Gecikme / Ekstre Faizi (₺)</label>
+                            <input type="number" id="ccAccruedInterest" step="0.01" min="0" placeholder="Otomatik hesaplanır" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ALAN GRUBU C: KREDİ -->
+                <div id="fields-KREDI" class="hidden p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 space-y-3">
+                    <div class="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-300">Kredi (Ticari / Bireysel) Parametreleri</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Kredi / Kalan Anapara Tutarı (₺) *</label>
+                            <input type="number" id="loanPrincipal" step="0.01" min="0" value="240000" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Taksit Tutarı (₺) *</label>
+                            <input type="number" id="loanInstallment" step="0.01" min="0" value="28500" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">İşlenen Faiz + BSMV/KKDF (₺)</label>
+                            <input type="number" id="loanAccruedInterest" step="0.01" min="0" placeholder="Boşsa hesaplanır" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notlar -->
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Banka Notu / Ekstre / Gecikme Açıklaması</label>
+                    <textarea id="pNotes" rows="2" placeholder="Şube notu, 89. gün ödeme planı, taksit detayı..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold cursor-pointer">Vazgeç</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer">
+                        <i class="fa-solid fa-check mr-1"></i> Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: JSON VERİ GİRİŞİ, CANLI ÖNİZLEME & YEDEKLEME MODALI         -->
+    <!-- ===================================================================== -->
+    <div id="jsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-5 py-4 bg-slate-900 text-white border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-code text-emerald-400 text-xl"></i>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold">JSON Banka Veri Girişi, Doğrulama & Canlı Önizleme</h3>
+                        <p class="text-xs text-slate-400">Ek Hesap, Kredi Kartı ve Kredi verilerinizi JSON olarak yapıştırın, önizleyin ve aktarın.</p>
+                    </div>
+                </div>
+                <button onclick="closeJsonModal()" class="p-2 rounded-lg text-slate-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[84vh] overflow-y-auto">
+                <!-- Dosya Yükle / İndir / Şablon -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="loadBankJsonTemplate()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Banka JSON Şablonu Yükle
+                        </button>
+                        <button type="button" onclick="copyBankJsonTemplate()" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-regular fa-copy mr-1"></i> Şablonu Kopyala
+                        </button>
+                        <label class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+                            <i class="fa-solid fa-upload mr-1"></i> .JSON Dosyası Seç
+                            <input type="file" id="jsonFileInput" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <button type="button" onclick="exportBankJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-download mr-1 text-blue-400"></i> Mevcut Veriyi İndir (.json)
+                    </button>
+                </div>
+
+                <!-- İçe Aktarma Modu -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/40 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <span class="font-bold">Aktarım Modu:</span>
+                    <div class="flex items-center gap-4">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="radio" name="jsonImportMode" value="MERGE" checked class="text-blue-600">
+                            <span>Mevcut Kayıtlarla Birleştir</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="radio" name="jsonImportMode" value="REPLACE" class="text-rose-600">
+                            <span class="text-rose-600 dark:text-rose-400 font-semibold">Tümünü Silip Bununla Değiştir</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- JSON Editör Alanı -->
+                <textarea id="jsonPasteArea" rows="10" oninput="validateAndPreviewJSON()" placeholder='[
+  {
+    "productType": "EK_HESAP",
+    "bankName": "Akbank",
+    "title": "Ticari Ek Hesap",
+    "limit": 120000,
+    "usedAmount": 84000,
+    "dayCount": 27,
+    "rolloverAmount": 29500,
+    "accruedInterest": 4120,
+    "dueDate": "2026-12-02"
+  }
+]' class="w-full p-3.5 rounded-xl bg-slate-950 text-emerald-400 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"></textarea>
+
+                <!-- Doğrulama Durumu -->
+                <div id="jsonValidationStatus" class="text-xs px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i>
+                    <span>JSON verisi girildiğinde şema kontrolü ve canlı önizleme burada görünür.</span>
+                </div>
+
+                <!-- Canlı Önizleme Kutusu -->
+                <div id="jsonLivePreviewBox" class="hidden space-y-2">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Canlı Önizleme (Aktarılacak Kayıtlar)</div>
+                    <div id="jsonLivePreviewList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-1"></div>
+                </div>
+
+                <!-- Alt Butonlar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="resetAllBankDataConfirm()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-xs font-semibold cursor-pointer">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Tüm Banka Verilerini Sil
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeJsonModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold cursor-pointer">Kapat</button>
+                        <button type="button" onclick="applyJsonImport()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-check-double mr-1.5"></i> Verileri Uygula ve Kaydet
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Özel Onay Modali -->
+    <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/40 text-red-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <div>
+                    <h4 id="confirmModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Emin misiniz?</h4>
+                    <p id="confirmModalMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Bu işlem geri alınamaz.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">Vazgeç</button>
+                <button id="confirmModalActionBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- BANKACILIK HESAPLAMA VE YÖNETİM MOTORU (JAVASCRIPT)                   -->
+    <!-- ===================================================================== -->
+    <script>
+
+        const BANK_SAMPLE_KEY = 'banka_ajanda_pro_v3_is_sample';
+        const THEME_KEY = 'banka_ajanda_pro_theme_v1';
+
+        let bankRecords = [];
+        let activeTab = 'delays';
+        let confirmCallback = null;
+
+        const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+        const TR_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+        function formatDateISO(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function addDaysISO(baseDate, days) {
+            const d = new Date(baseDate);
+            d.setDate(d.getDate() + days);
+            return formatDateISO(d);
+        }
+
+        function parseLocalDate(isoStr) {
+            if (!isoStr) return new Date();
+            const [y, m, d] = isoStr.split('-').map(Number);
+            return new Date(y, m - 1, d);
+        }
+
+        function formatDateTR(isoStr) {
+            if (!isoStr) return '-';
+            const d = parseLocalDate(isoStr);
+            return `${d.getDate()} ${TR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function formatCurrency(val) {
+            if(val == null || val === "") return "Tutar bekleniyor";
+            return new Intl.NumberFormat('tr-TR', {
+                style: 'currency',
+                currency: 'TRY',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(Number(val) || 0);
+        }
+
+        function generateId() {
+            return 'bnk_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        // ---------------------------------------------------------------------
+        // BANKACILIK ÜRÜN MANTIĞI HESAPLAMA MOTORU
+        // ---------------------------------------------------------------------
+        function calculateBankProductMetrics(item) {
+            if (["KMH","EK_HESAP","KREDI_KARTI"].includes(item.productType) && ("delayStatus" in item || "trackingDate" in item)) return trackingMetrics(item);
+            if(Array.isArray(item.installments)) return scheduleMetrics(item);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const due = parseLocalDate(item.dueDate);
+            due.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            const hasManualDelay = item.manualDelayDays !== null && item.manualDelayDays !== undefined && item.manualDelayDays !== '' && !isNaN(Number(item.manualDelayDays));
+            const delayDays = hasManualDelay ? Math.max(0, Math.round(Number(item.manualDelayDays))) : (diffDays < 0 ? Math.abs(diffDays) : 0);
+            const daysUntilDue = delayDays > 0 ? -delayDays : diffDays;
+
+            const monthlyRate = (item.monthlyRate === null || item.monthlyRate === undefined || item.monthlyRate === '') ? 0 : (Number(item.monthlyRate) || 0);
+            const dailyRate = (monthlyRate / 100) / 30;
+
+            let totalDebt = 0;
+            let overdueAmount = 0;
+            let dueSoonAmount = 0;
+            let rolloverOneMonthAmount = 0;
+            let accruedInterest = 0;
+            let dailyInterestAccrual = 0;
+            let extraInfo = {};
+
+            if (item.productType === 'EK_HESAP') {
+                const limit = Number(item.limit) || 0;
+                const usedAmount = Number(item.usedAmount) || 0;
+                const dayCount = item.dayCount !== undefined && item.dayCount !== null && item.dayCount !== ''
+                    ? Number(item.dayCount)
+                    : (delayDays > 0 ? 30 + delayDays : Math.max(1, 30 - Math.max(0, daysUntilDue)));
+
+                const calcInterest = usedAmount * dailyRate * Math.max(1, dayCount);
+                accruedInterest = (item.accruedInterest !== undefined && item.accruedInterest !== null && item.accruedInterest !== '')
+                    ? Number(item.accruedInterest)
+                    : Number(calcInterest.toFixed(2));
+
+                dailyInterestAccrual = Number((usedAmount * dailyRate).toFixed(2));
+                totalDebt = Number((usedAmount + accruedInterest).toFixed(2));
+                const availableLimit = Math.max(0, Number((limit - usedAmount).toFixed(2)));
+
+                // Gecikmeden 1 ay alınması için gereken tutar:
+                // Kullanıcı verdiyse onu kullan; yoksa gecikmedeyse (gecikme/faiz + asgari devir yükü), güncel devredeyse işleyen faiz + asgari oran
+                if (item.rolloverAmount !== undefined && item.rolloverAmount !== null && item.rolloverAmount !== '') {
+                    rolloverOneMonthAmount = Number(item.rolloverAmount);
+                } else {
+                    const baseMin = usedAmount * 0.10;
+                    rolloverOneMonthAmount = Number((accruedInterest + (delayDays > 0 ? baseMin : baseMin * 0.5)).toFixed(2));
+                }
+
+                overdueAmount = delayDays > 0 ? Math.max(rolloverOneMonthAmount, usedAmount) : 0;
+                dueSoonAmount = delayDays === 0 && daysUntilDue <= 14 ? (rolloverOneMonthAmount || usedAmount) : 0;
+
+                extraInfo = {
+                    limit,
+                    usedAmount,
+                    availableLimit,
+                    dayCount
+                };
+            } else if (item.productType === 'KREDI_KARTI') {
+                const limit = Number(item.limit) || 0;
+                const statementAmount = Number(item.statementAmount) || 0;
+                const minPayment = Number(item.minPayment) || Number((statementAmount * 0.4).toFixed(2));
+                const chainedCount = Math.max(1, Number(item.chainedCount) || 1);
+                const day89Amount = Number(item.day89Amount) || minPayment;
+
+                const calcInterest = statementAmount * dailyRate * Math.max(delayDays, 15);
+                accruedInterest = (item.accruedInterest !== undefined && item.accruedInterest !== null && item.accruedInterest !== '')
+                    ? Number(item.accruedInterest)
+                    : Number(calcInterest.toFixed(2));
+
+                dailyInterestAccrual = Number((statementAmount * dailyRate).toFixed(2));
+                totalDebt = Number((statementAmount + accruedInterest).toFixed(2));
+
+                // Gecikmeden / zincirden 1 ay çıkmak veya 90 günü kırmak için gereken tutar
+                rolloverOneMonthAmount = delayDays >= 75 ? day89Amount : minPayment;
+                overdueAmount = delayDays > 0 ? statementAmount : 0;
+                dueSoonAmount = delayDays === 0 && daysUntilDue <= 14 ? statementAmount : 0;
+
+                const daysTo90 = Math.max(0, 90 - delayDays);
+                const is89Critical = delayDays >= 85 && delayDays <= 90;
+
+                extraInfo = {
+                    limit,
+                    statementAmount,
+                    minPayment,
+                    chainedCount,
+                    day89Amount,
+                    daysTo90,
+                    is89Critical
+                };
+            } else if (item.productType === 'KREDI') {
+                const principal = Number(item.principal) || 0;
+                const installment = Number(item.installment) || 0;
+
+                const calcInterest = installment * dailyRate * Math.max(delayDays, 1);
+                accruedInterest = (item.accruedInterest !== undefined && item.accruedInterest !== null && item.accruedInterest !== '')
+                    ? Number(item.accruedInterest)
+                    : Number(calcInterest.toFixed(2));
+
+                dailyInterestAccrual = Number((installment * dailyRate).toFixed(2));
+                totalDebt = Number((principal + accruedInterest).toFixed(2));
+                rolloverOneMonthAmount = Number((installment + (delayDays > 0 ? accruedInterest : 0)).toFixed(2));
+                overdueAmount = delayDays > 0 ? installment : 0;
+                if (item.overdueAmountOverride !== undefined && item.overdueAmountOverride !== null && item.overdueAmountOverride !== '') {
+                    overdueAmount = Number(item.overdueAmountOverride) || 0;
+                }
+                dueSoonAmount = delayDays === 0 && daysUntilDue <= 14 ? installment : 0;
+
+                extraInfo = {
+                    principal,
+                    installment
+                };
+            }
+
+            let bucket = 'UPCOMING'; // DELAYED, DUE_TODAY, DUE_SOON, UPCOMING
+            let statusLabel = 'Güncel';
+
+            if (delayDays > 0) {
+                bucket = 'DELAYED';
+                statusLabel = `${delayDays} Gün Gecikmede`;
+            } else if (daysUntilDue === 0) {
+                bucket = 'DUE_TODAY';
+                statusLabel = 'Bugün Vadesi Geldi';
+            } else if (daysUntilDue <= 14) {
+                bucket = 'DUE_SOON';
+                statusLabel = `${daysUntilDue} Gün Sonra Vade`;
+            } else {
+                bucket = 'UPCOMING';
+                statusLabel = `${daysUntilDue} Gün Kaldı`;
+            }
+
+            return {
+                ...item,
+                delayDays,
+                daysUntilDue,
+                monthlyRate,
+                dailyRate,
+                totalDebt,
+                overdueAmount,
+                dueSoonAmount,
+                rolloverOneMonthAmount,
+                accruedInterest,
+                dailyInterestAccrual,
+                bucket,
+                statusLabel,
+                extraInfo
+            };
+        }
+
+        // ---------------------------------------------------------------------
+        // ÖRNEK BANKA VERİLERİ (EK HESAP + 89/90 GÜN KREDİ KARTI + KREDİ)
+        // ---------------------------------------------------------------------
+        async function loadBankRecords() {
+            bankRecords = [];
+            updateSampleBanner();
+            try {
+                const response = await fetch('./Banka_Ajandasi.json', {cache: 'no-store'});
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                document.getElementById('jsonPasteArea').value = await response.text();
+                sourceEnvelope = JSON.parse(document.getElementById("jsonPasteArea").value);
+                const records = validateAndPreviewJSON();
+                if (!records) throw new Error('Geçersiz JSON');
+                bankRecords = records;
+                showToast(`${records.length} banka kaydı otomatik yüklendi.`, 'success');
+            } catch (err) {
+                showToast('Banka_Ajandasi.json okunamadı. Yerel sunucu kullanın veya JSON dosyasını elle yükleyin.', 'error');
+                console.warn('Banka_Ajandasi.json:', err);
+            }
+            renderAll();
+        }
+        function saveBankRecords() {
+            // Session-only records. Export JSON to retain changes.
+        }
+        function updateSampleBanner() {
+            document.getElementById('sampleDataBanner').classList.toggle('hidden', bankRecords.length > 0);
+        }
+
+        function clearSampleData() {
+            bankRecords = [];
+
+            saveBankRecords();
+            updateSampleBanner();
+            renderAll();
+            showToast('Örnek banka kayıtları temizlendi.', 'success');
+        }
+
+        // ---------------------------------------------------------------------
+        // FİLTRELEME VE KPI GÜNCELLEME
+        // ---------------------------------------------------------------------
+        function populateBankFilterOptions(computedList) {
+            const select = document.getElementById('globalBankFilter');
+            const currentVal = select.value;
+            const banks = [...new Set(computedList.map(i => i.bankName || "Banka teyit bekliyor"))].sort();
+            select.innerHTML = `<option value="ALL">Tüm Bankalar</option>` + banks.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join('');
+            if (banks.includes(currentVal)) select.value = currentVal;
+        }
+
+        function getFilteredBankList(computedList) {
+            const bankVal = document.getElementById('globalBankFilter').value;
+            const prodVal = document.getElementById('globalProductFilter').value;
+            return computedList.filter(item => {
+                if (bankVal !== 'ALL' && (item.bankName || "Banka teyit bekliyor") !== bankVal) return false;
+                if (prodVal !== 'ALL' && item.productType !== prodVal) return false;
+                return true;
+            });
+        }
+
+        function updateBankKPIs(list) {
+            let totalDebt = 0;
+            let kmhDebt = 0, ccDebt = 0, loanDebt = 0;
+            let overdueDebt = 0, overdueCount = 0, maxDelay = 0;
+            let dueSoonTotal = 0, dueSoonCount = 0;
+            let rolloverTotal = 0;
+            let interestTotal = 0;
+
+            list.forEach(item => {
+                totalDebt += item.totalDebt;
+                if (item.productType === 'EK_HESAP') kmhDebt += item.totalDebt;
+                else if (item.productType === 'KREDI_KARTI') ccDebt += item.totalDebt;
+                else if (item.productType === 'KREDI') loanDebt += item.totalDebt;
+
+                if (item.bucket === 'DELAYED') {
+                    overdueDebt += item.overdueAmount;
+                    overdueCount += item.overdueCount ?? 1;
+                    if (item.delayDays > maxDelay) maxDelay = item.delayDays;
+                }
+
+                if (item.dueSoonAmount > 0) {
+                    dueSoonTotal += item.dueSoonAmount;
+                    dueSoonCount += item.dueSoonCount ?? 1;
+                }
+
+                rolloverTotal += item.rolloverOneMonthAmount;
+                interestTotal += item.accruedInterest;
+            });
+
+            document.getElementById('kpiTotalBankDebt').textContent = formatCurrency(totalDebt);
+            document.getElementById('kpiProductBreakdown').textContent = `KMH: ${formatCurrency(kmhDebt)} • Kart: ${formatCurrency(ccDebt)} • Kredi: ${formatCurrency(loanDebt)}`;
+
+            document.getElementById('kpiOverdueDebt').textContent = formatCurrency(overdueDebt);
+            document.getElementById('kpiOverdueStats').textContent = `${overdueCount} kalem • Maks ${maxDelay} gün gecikme`;
+
+            document.getElementById('kpiDueSoonAmount').textContent = formatCurrency(dueSoonTotal);
+            document.getElementById('kpiDueSoonCount').textContent = `${dueSoonCount} vade (Bugün + 14 Gün)`;
+
+            document.getElementById('kpiRolloverNeeded').textContent = formatCurrency(rolloverTotal);
+            document.getElementById('kpiTotalInterest').textContent = formatCurrency(interestTotal);
+
+            document.getElementById('badge-delays').textContent = overdueCount;
+            document.getElementById('badge-due').textContent = dueSoonCount;
+            document.getElementById('badge-products').textContent = list.length;
+        }
+
+        function getProductBadge(type) {
+            if (type === 'EK_HESAP') return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">EK HESAP (KMH)</span>`;
+            if (type === 'KREDI_KARTI') return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-300">KREDİ KARTI</span>`;
+            return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">KREDİ</span>`;
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. GECİKMELER (GÜN GÜN) GÖRÜNÜMÜ
+        // ---------------------------------------------------------------------
+        function renderDelaysView(list) {
+            const delayed = list
+                .filter(i => i.bucket === 'DELAYED')
+                .sort((a, b) => b.delayDays - a.delayDays);
+
+            const tbody = document.getElementById('delaysTableBody');
+            const cards = document.getElementById('delaysCardsContainer');
+            const tableWrap = document.getElementById('delaysTableWrapper');
+            const emptyState = document.getElementById('noDelaysState');
+
+            let totalBal = 0;
+            let totalDaily = 0;
+            delayed.forEach(d => {
+                totalBal += d.overdueAmount;
+                totalDaily += d.dailyInterestAccrual;
+            });
+
+            document.getElementById('delaysBannerBalance').textContent = formatCurrency(totalBal);
+            document.getElementById('delaysBannerDailyAccrual').textContent = `+${formatCurrency(totalDaily)}/gün`;
+
+            if (delayed.length === 0) {
+                tableWrap.classList.add('hidden');
+                tbody.innerHTML = '';
+                cards.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            tbody.innerHTML = delayed.map(item => {
+                const is89Zone = item.productType === 'KREDI_KARTI' && item.delayDays >= 85;
+                return `
+                    <tr class="${is89Zone ? 'bg-red-100/70 dark:bg-red-950/50' : 'hover:bg-red-50/40 dark:hover:bg-red-950/20'}">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-extrabold">
+                                ${item.delayDays}. GÜN
+                            </span>
+                            ${item.productType === 'KREDI_KARTI' ? `<div class="text-[11px] font-bold mt-1 ${item.extraInfo.daysTo90 <= 2 ? 'text-red-700 dark:text-red-300' : 'text-slate-500'}">90. güne: ${item.extraInfo.daysTo90} gün</div>` : ''}
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-slate-900 dark:text-white">${escapeHTML(item.bankName)}</span>
+                                ${getProductBadge(item.productType)}
+                            </div>
+                            <div class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">${escapeHTML(item.title)}</div>
+                        </td>
+                        <td class="py-3.5 px-3 text-xs">
+                            <div>Vade: <strong>${formatDateTR(item.dueDate)}</strong></div>
+                            <div class="text-rose-600 dark:text-rose-400 font-semibold mt-0.5">İşleyen Faiz: ${item.interestUnknown ? "Bilinmiyor" : formatCurrency(item.accruedInterest)} (+${item.interestUnknown ? "Bilinmiyor" : formatCurrency(item.dailyInterestAccrual)}/gün)</div>
+                        </td>
+                        <td class="py-3.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-extrabold text-red-700 dark:text-red-400">${formatCurrency(item.overdueAmount)}</div>
+                            <div class="text-[11px] text-slate-500">Top. Borç: ${formatCurrency(item.totalDebt)}</div>
+                        </td>
+                        <td class="py-3.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-bold text-blue-700 dark:text-blue-400">${formatCurrency(item.rolloverOneMonthAmount)}</div>
+                            <div class="text-[10px] text-slate-400">1 ay öne alma</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap no-print">
+                            <button onclick="openProductModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold cursor-pointer">
+                                Düzenle
+                            </button>
+                            <button onclick="deleteProduct('${item.id}')" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs cursor-pointer" title="Sil">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Gün Gün Detaylı Kartlar
+            cards.innerHTML = delayed.map(item => {
+                let dayDetailHTML = '';
+                if (item.productType === 'EK_HESAP') {
+                    dayDetailHTML = `
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                            <div><span class="text-slate-400 block">Kullanım Tutarı:</span><strong>${formatCurrency(item.extraInfo.usedAmount)}</strong></div>
+                            <div><span class="text-slate-400 block">Kaçıncı Gün:</span><strong>${item.extraInfo.dayCount}. Gün (${item.delayDays}g gecikme)</strong></div>
+                            <div><span class="text-slate-400 block">1 Ay Almak İçin Tutar:</span><strong class="text-blue-600 dark:text-blue-400">${formatCurrency(item.rolloverOneMonthAmount)}</strong></div>
+                            <div><span class="text-slate-400 block">Toplam Borç (Faiz Dahil):</span><strong class="text-red-600 dark:text-red-400">${formatCurrency(item.totalDebt)}</strong></div>
+                        </div>
+                    `;
+                } else if (item.productType === 'KREDI_KARTI') {
+                    dayDetailHTML = `
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                            <div><span class="text-slate-400 block">Ekstre Tutarı:</span><strong>${formatCurrency(item.extraInfo.statementAmount)}</strong></div>
+                            <div><span class="text-slate-400 block">Gecikme / 90 Gün:</span><strong class="text-red-600">${item.delayDays}. Gün (90'a ${item.extraInfo.daysTo90}g)</strong></div>
+                            <div><span class="text-slate-400 block">Ardışık Ekstre:</span><strong>${item.extraInfo.chainedCount} Dönem</strong></div>
+                            <div><span class="text-slate-400 block">89. Gün Kapanış Tutarı:</span><strong class="text-indigo-600 dark:text-indigo-400">${formatCurrency(item.extraInfo.day89Amount)}</strong></div>
+                        </div>
+                    `;
+                } else {
+                    dayDetailHTML = `
+                        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                            <div><span class="text-slate-400 block">Taksit Tutarı:</span><strong>${formatCurrency(item.extraInfo.installment)}</strong></div>
+                            <div><span class="text-slate-400 block">Gecikme Günü:</span><strong class="text-red-600">${item.delayDays}. Gün</strong></div>
+                            <div><span class="text-slate-400 block">İşlenen Faiz:</span><strong class="text-rose-600">${item.interestUnknown ? "Bilinmiyor" : formatCurrency(item.accruedInterest)}</strong></div>
+                            <div><span class="text-slate-400 block">Kalan Kredi Anapara:</span><strong>${formatCurrency(item.extraInfo.principal)}</strong></div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="rounded-2xl p-4 border-2 border-red-200 dark:border-red-900/60 bg-white dark:bg-slate-900 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-extrabold">${item.delayDays} GÜN GECİKME</span>
+                                    ${getProductBadge(item.productType)}
+                                </div>
+                                <h4 class="font-bold text-slate-900 dark:text-white mt-1.5">${escapeHTML(item.bankName)} — ${escapeHTML(item.title)}</h4>
+                                <p class="text-xs text-slate-500">Vade: ${formatDateTR(item.dueDate)} • Günlük Faiz: +${item.interestUnknown ? "Bilinmiyor" : formatCurrency(item.dailyInterestAccrual)}/gün</p>
+                            </div>
+                            <button onclick="openProductModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">Düzenle</button>
+                        </div>
+                        ${dayDetailHTML}
+                        ${item.notes ? `<p class="text-xs text-slate-600 dark:text-slate-400 bg-red-50/60 dark:bg-red-950/25 p-2.5 rounded-lg">${escapeHTML(item.notes)}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. VADESİ GELENLER GÖRÜNÜMÜ (AYRI BÖLÜM)
+        // ---------------------------------------------------------------------
+        function renderDueSoonView(list) {
+            const dueItems = list
+                .filter(i => i.bucket === 'DUE_TODAY' || i.bucket === 'DUE_SOON')
+                .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+
+            const container = document.getElementById('dueItemsContainer');
+            const emptyState = document.getElementById('noDueState');
+
+            let totalDue = 0;
+            dueItems.forEach(i => totalDue += i.dueSoonAmount);
+            document.getElementById('dueTabTotal').textContent = formatCurrency(totalDue);
+
+            if (dueItems.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const todayItems = dueItems.filter(i => i.bucket === 'DUE_TODAY');
+            const soonItems = dueItems.filter(i => i.bucket === 'DUE_SOON');
+
+            let html = '';
+
+            if (todayItems.length > 0) {
+                html += `<div class="space-y-3">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-dot"></i> Bugün Vadesi Gelenler (${todayItems.length})
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">${todayItems.map(renderDueCardHTML).join('')}</div>
+                </div>`;
+            }
+
+            if (soonItems.length > 0) {
+                html += `<div class="space-y-3">
+                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-hourglass-half"></i> Yaklaşan Vadeler — Önümüzdeki 14 Gün (${soonItems.length})
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">${soonItems.map(renderDueCardHTML).join('')}</div>
+                </div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderDueCardHTML(item) {
+            return `
+                <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">${item.statusLabel}</span>
+                                ${getProductBadge(item.productType)}
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-1.5">${escapeHTML(item.bankName)} — ${escapeHTML(item.title)}</h4>
+                            <p class="text-xs text-slate-500">Vade Tarihi: <strong>${formatDateTR(item.dueDate)}</strong></p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-base font-extrabold text-slate-900 dark:text-white">${formatCurrency(item.dueSoonAmount)}</div>
+                            <div class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">1 Ay Öne Alma: ${formatCurrency(item.rolloverOneMonthAmount)}</div>
+                        </div>
+                    </div>
+                    ${item.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">${escapeHTML(item.notes)}</p>` : ''}
+                    <div class="flex justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="openProductModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer">Düzenle</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ---------------------------------------------------------------------
+        // 3. BANKA & ÜRÜNLER GÖRÜNÜMÜ + 89/90 GÜN ZİNCİR SİMÜLATÖRÜ
+        // ---------------------------------------------------------------------
+        function runChainSimulator() {
+            const day = Math.max(1, Number(document.getElementById('simCurrentDay').value) || 89);
+            const chained = Math.max(1, Number(document.getElementById('simChainedCount').value) || 1);
+            const oldestAmt = Math.max(0, Number(document.getElementById('simOldestStatement').value) || 0);
+            const payAmt = Math.max(0, Number(document.getElementById('simPaymentAmount').value) || 0);
+
+            const box = document.getElementById('chainSimResultBox');
+            const coversOldest = payAmt >= oldestAmt && oldestAmt > 0;
+
+            if (day <= 89 && coversOldest) {
+                const clearedPeriods = Math.min(chained, Math.max(1, Math.floor(payAmt / oldestAmt)));
+                const remainingPeriods = Math.max(0, chained - clearedPeriods);
+                box.innerHTML = `
+                    <div class="font-bold text-emerald-400 text-sm">
+                        <i class="fa-solid fa-shield-check mr-1"></i> ÖDEME SENARYOSU / BANKA TEYİDİ GEREKİR
+                    </div>
+                    <p class="text-slate-200">
+                        <strong>${day}. günde</strong> yapılan <strong>${formatCurrency(payAmt)}</strong> ödeme, en eski/zincir ekstre tutarını (<strong>${formatCurrency(oldestAmt)}</strong>) karşıladığı için ardışık ekstre halkasından <strong>${clearedPeriods} dönem</strong> kapanır (kalan zincir: <strong>${remainingPeriods} dönem</strong>) ; bankanın takip kararı ayrıca teyit edilmelidir.
+                    </p>
+                `;
+            } else if (day >= 90 && !coversOldest) {
+                box.innerHTML = `
+                    <div class="font-bold text-red-400 text-sm">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> 90 GÜN SINIRI KRİTİK / YASAL TAKİP RİSKİ!
+                    </div>
+                    <p class="text-slate-200">
+                        Gecikme <strong>${day}. günde</strong> ve yapılan ödeme (<strong>${formatCurrency(payAmt)}</strong>) en eski ekstre kapanış tutarının (<strong>${formatCurrency(oldestAmt)}</strong>) altında. Ardışık ${chained} ekstre zinciri tam kapanmadığı için 90 gün riski devam eder.
+                    </p>
+                `;
+            } else {
+                const missing = Math.max(0, oldestAmt - payAmt);
+                box.innerHTML = `
+                    <div class="font-bold text-amber-300 text-sm">
+                        <i class="fa-solid fa-circle-info mr-1"></i> ${day}. GÜN ZİNCİR ANALİZİ
+                    </div>
+                    <p class="text-slate-200">
+                        Mevcut ödeme (<strong>${formatCurrency(payAmt)}</strong>), zinciri kırmak için gereken <strong>${formatCurrency(oldestAmt)}</strong> tutarının ${missing > 0 ? `<strong>${formatCurrency(missing)}</strong> altında` : 'karşılığında'}. 90. güne girmeden önce en eski ekstre bakiyesinin kapatılması uygulama içi tahmini etkiler; banka teyidi gerekir.
+                    </p>
+                `;
+            }
+        }
+
+        function renderProductsGrid(list) {
+            const container = document.getElementById('productsGridContainer');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-400">Henüz banka ürünü kaydı yok.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                let metricsRows = '';
+                if (item.productType === 'EK_HESAP') {
+                    metricsRows = `
+                        <div class="flex justify-between"><span>Ek Hesap Limiti:</span><strong>${formatCurrency(item.extraInfo.limit)}</strong></div>
+                        <div class="flex justify-between"><span>Toplam Kullanım:</span><strong class="text-blue-600 dark:text-blue-400">${formatCurrency(item.extraInfo.usedAmount)}</strong></div>
+                        <div class="flex justify-between"><span>Kaçıncı Gün:</span><strong>${item.extraInfo.dayCount}. Gün</strong></div>
+                        <div class="flex justify-between"><span>1 Ay Almak İçin Tutar:</span><strong class="text-emerald-600 dark:text-emerald-400">${formatCurrency(item.rolloverOneMonthAmount)}</strong></div>
+                        <div class="flex justify-between pt-1 border-t border-slate-100 dark:border-slate-800"><span>Toplam Borç:</span><strong class="text-slate-900 dark:text-white">${formatCurrency(item.totalDebt)}</strong></div>
+                    `;
+                } else if (item.productType === 'KREDI_KARTI') {
+                    metricsRows = `
+                        <div class="flex justify-between"><span>Ekstre Tutarı:</span><strong class="text-indigo-600 dark:text-indigo-400">${formatCurrency(item.extraInfo.statementAmount)}</strong></div>
+                        <div class="flex justify-between"><span>Asgari Ödeme:</span><strong>${formatCurrency(item.extraInfo.minPayment)}</strong></div>
+                        <div class="flex justify-between"><span>Gecikme / Ardışık Ekstre:</span><strong class="text-red-600">${item.delayDays} Gün / ${item.extraInfo.chainedCount} Ekstre</strong></div>
+                        <div class="flex justify-between"><span>89. Gün Kapanış Tutarı:</span><strong>${formatCurrency(item.extraInfo.day89Amount)}</strong></div>
+                        <div class="flex justify-between pt-1 border-t border-slate-100 dark:border-slate-800"><span>Toplam Borç:</span><strong class="text-slate-900 dark:text-white">${formatCurrency(item.totalDebt)}</strong></div>
+                    `;
+                } else {
+                    metricsRows = `
+                        <div class="flex justify-between"><span>Kredi / Anapara:</span><strong>${formatCurrency(item.extraInfo.principal)}</strong></div>
+                        <div class="flex justify-between"><span>Taksit Tutarı:</span><strong class="text-emerald-600 dark:text-emerald-400">${formatCurrency(item.extraInfo.installment)}</strong></div>
+                        <div class="flex justify-between"><span>Gecikme Günü:</span><strong class="${item.delayDays > 0 ? 'text-red-600' : ''}">${item.delayDays} Gün</strong></div>
+                        <div class="flex justify-between"><span>İşlenen Faiz:</span><strong class="text-rose-600">${item.interestUnknown ? "Bilinmiyor" : formatCurrency(item.accruedInterest)}</strong></div>
+                        <div class="flex justify-between pt-1 border-t border-slate-100 dark:border-slate-800"><span>Toplam Borç:</span><strong class="text-slate-900 dark:text-white">${formatCurrency(item.totalDebt)}</strong></div>
+                    `;
+                }
+
+                const badgeColor = delayClass(item.delayDays) || (item.bucket === 'DELAYED'
+                    ? 'bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-300'
+                    : item.bucket === 'DUE_TODAY' || item.bucket === 'DUE_SOON'
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'
+                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300');
+
+                return `
+                    <div class="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                ${getProductBadge(item.productType)}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">${item.statusLabel}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-2">${escapeHTML(item.bankName)}</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHTML(item.title)} • Vade: ${formatDateTR(item.dueDate)}</p>
+                        </div>
+
+                        <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-800/40 p-3 rounded-xl">
+                            ${metricsRows}
+                        </div>
+
+                        ${item.notes ? `<p class="text-[11px] text-slate-500 line-clamp-2">${escapeHTML(item.notes)}</p>` : ''}
+
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 no-print">
+                            <button onclick="openProductModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold cursor-pointer">
+                                <i class="fa-solid fa-pen mr-1"></i> Düzenle
+                            </button>
+                            <button onclick="deleteProduct('${item.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs font-semibold cursor-pointer">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ---------------------------------------------------------------------
+        // ÜRÜN MODAL FORM İŞLEMLERİ
+        // ---------------------------------------------------------------------
+        function toggleProductFields() {
+            const type = document.querySelector('input[name="productType"]:checked').value;
+            ['EK_HESAP', 'KREDI_KARTI', 'KREDI'].forEach(t => {
+                document.getElementById(`fields-${t}`).classList.toggle('hidden', t !== type);
+            });
+        }
+
+        function openProductModal(id = null) {
+            if(bankRecords.find(r=>r.id===id) && ['KMH','EK_HESAP','KREDI_KARTI'].includes(bankRecords.find(r=>r.id===id).productType)){openTracking(id);return;}
+            if(bankRecords.find(r=>r.id===id)?.installments) { openSchedule(id); return; }
+            const modal = document.getElementById('productModal');
+            document.getElementById('productForm').reset();
+            document.getElementById('editProductId').value = '';
+
+            if (id) {
+                const item = bankRecords.find(r => r.id === id);
+                if (!item) return;
+
+                document.getElementById('productModalTitle').textContent = 'Banka Ürününü Düzenle';
+                document.getElementById('editProductId').value = item.id;
+                document.querySelector(`input[name="productType"][value="${item.productType}"]`).checked = true;
+                document.getElementById('pBankName').value = item.bankName || '';
+                document.getElementById('pTitle').value = item.title || '';
+                document.getElementById('pDueDate').value = item.dueDate || formatDateISO(new Date());
+                document.getElementById('pManualDelayDays').value = item.manualDelayDays ?? '';
+                document.getElementById('pMonthlyRate').value = item.monthlyRate ?? 5;
+                document.getElementById('pNotes').value = item.notes || '';
+
+                if (item.productType === 'EK_HESAP') {
+                    document.getElementById('kmhLimit').value = item.limit ?? 0;
+                    document.getElementById('kmhUsed').value = item.usedAmount ?? 0;
+                    document.getElementById('kmhDayCount').value = item.dayCount ?? 0;
+                    document.getElementById('kmhRolloverAmount').value = item.rolloverAmount ?? '';
+                    document.getElementById('kmhAccruedInterest').value = item.accruedInterest ?? '';
+                } else if (item.productType === 'KREDI_KARTI') {
+                    document.getElementById('ccLimit').value = item.limit ?? 0;
+                    document.getElementById('ccStatementAmount').value = item.statementAmount ?? 0;
+                    document.getElementById('ccMinPayment').value = item.minPayment ?? 0;
+                    document.getElementById('ccChainedCount').value = item.chainedCount ?? 1;
+                    document.getElementById('ccDay89Amount').value = item.day89Amount ?? 0;
+                    document.getElementById('ccAccruedInterest').value = item.accruedInterest ?? '';
+                } else if (item.productType === 'KREDI') {
+                    document.getElementById('loanPrincipal').value = item.principal ?? 0;
+                    document.getElementById('loanInstallment').value = item.installment ?? 0;
+                    document.getElementById('loanAccruedInterest').value = item.accruedInterest ?? '';
+                }
+            } else {
+                document.getElementById('productModalTitle').textContent = 'Yeni Bankacılık Ürünü Ekle';
+                document.getElementById('pDueDate').value = formatDateISO(new Date());
+            }
+
+            toggleProductFields();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('productModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveProductForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editProductId').value;
+            const productType = document.querySelector('input[name="productType"]:checked').value;
+
+            const record = {
+                id: id || generateId(),
+                productType,
+                bankName: document.getElementById('pBankName').value.trim(),
+                title: document.getElementById('pTitle').value.trim(),
+                dueDate: document.getElementById('pDueDate').value,
+                manualDelayDays: document.getElementById('pManualDelayDays').value === '' ? '' : Number(document.getElementById('pManualDelayDays').value),
+                monthlyRate: Number(document.getElementById('pMonthlyRate').value) || 5,
+                notes: document.getElementById('pNotes').value.trim()
+            };
+
+            if (productType === 'EK_HESAP') {
+                record.limit = Number(document.getElementById('kmhLimit').value) || 0;
+                record.usedAmount = Number(document.getElementById('kmhUsed').value) || 0;
+                record.dayCount = Number(document.getElementById('kmhDayCount').value) || 0;
+                record.rolloverAmount = document.getElementById('kmhRolloverAmount').value === '' ? '' : Number(document.getElementById('kmhRolloverAmount').value);
+                record.accruedInterest = document.getElementById('kmhAccruedInterest').value === '' ? '' : Number(document.getElementById('kmhAccruedInterest').value);
+            } else if (productType === 'KREDI_KARTI') {
+                record.limit = Number(document.getElementById('ccLimit').value) || 0;
+                record.statementAmount = Number(document.getElementById('ccStatementAmount').value) || 0;
+                record.minPayment = Number(document.getElementById('ccMinPayment').value) || 0;
+                record.chainedCount = Number(document.getElementById('ccChainedCount').value) || 1;
+                record.day89Amount = Number(document.getElementById('ccDay89Amount').value) || 0;
+                record.accruedInterest = document.getElementById('ccAccruedInterest').value === '' ? '' : Number(document.getElementById('ccAccruedInterest').value);
+            } else if (productType === 'KREDI') {
+                record.principal = Number(document.getElementById('loanPrincipal').value) || 0;
+                record.installment = Number(document.getElementById('loanInstallment').value) || 0;
+                record.accruedInterest = document.getElementById('loanAccruedInterest').value === '' ? '' : Number(document.getElementById('loanAccruedInterest').value);
+            }
+
+            if (id) {
+                const idx = bankRecords.findIndex(r => r.id === id);
+                if (idx !== -1) bankRecords[idx] = record;
+                showToast('Banka kaydı güncellendi.', 'success');
+            } else {
+                bankRecords.push(record);
+                showToast('Yeni banka kaydı eklendi.', 'success');
+            }
+
+            updateSampleBanner();
+            saveBankRecords();
+            closeProductModal();
+            renderAll();
+        }
+
+        function deleteProduct(id) {
+            const item = bankRecords.find(r => r.id === id);
+            if (!item) return;
+            openConfirmModal(
+                'Banka Kaydını Sil',
+                `"${item.bankName} - ${item.title}" kaydı silinsin mi?`,
+                () => {
+                    bankRecords = bankRecords.filter(r => r.id !== id);
+                    saveBankRecords();
+                    renderAll();
+                    showToast('Kayıt silindi.', 'info');
+                }
+            );
+        }
+
+        // ---------------------------------------------------------------------
+        // JSON VERİ GİRİŞİ, DOĞRULAMA, ÖNİZLEME & YEDEKLEME
+        // ---------------------------------------------------------------------
+        function openJsonModal() {
+            const modal = document.getElementById('jsonModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            validateAndPreviewJSON();
+        }
+
+        function closeJsonModal() {
+            const modal = document.getElementById('jsonModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getBankJsonTemplate() {
+            const today = new Date();
+            return JSON.stringify([
+                {
+                    "productType": "EK_HESAP",
+                    "bankName": "Akbank",
+                    "title": "Ticari KMH",
+                    "limit": 150000,
+                    "usedAmount": 95000,
+                    "dayCount": 32,
+                    "rolloverAmount": 28500,
+                    "accruedInterest": 5066,
+                    "monthlyRate": 5.0,
+                    "dueDate": addDaysISO(today, -2),
+                    "manualDelayDays": 2,
+                    "notes": "32. günde, gecikmeden 1 ay almak için 28.500 TL"
+                },
+                {
+                    "productType": "KREDI_KARTI",
+                    "bankName": "Yapı Kredi",
+                    "title": "World Kurumsal Ekstre",
+                    "limit": 180000,
+                    "statementAmount": 54000,
+                    "minPayment": 21600,
+                    "chainedCount": 3,
+                    "day89Amount": 21600,
+                    "accruedInterest": 7800,
+                    "monthlyRate": 4.42,
+                    "dueDate": addDaysISO(today, -89),
+                    "manualDelayDays": 89,
+                    "notes": "89. günde ekstre ödenirse 90 gün zinciri kırılır"
+                },
+                {
+                    "productType": "KREDI",
+                    "bankName": "VakıfBank",
+                    "title": "Ticari Kredi Taksidi",
+                    "principal": 350000,
+                    "installment": 32000,
+                    "accruedInterest": 1450,
+                    "monthlyRate": 4.6,
+                    "dueDate": addDaysISO(today, 3),
+                    "notes": "3 gün sonra vade"
+                }
+            ], null, 2);
+        }
+
+        function loadBankJsonTemplate() {
+            document.getElementById('jsonPasteArea').value = getBankJsonTemplate();
+            validateAndPreviewJSON();
+            showToast('Banka JSON şablonu yüklendi.', 'info');
+        }
+
+        function copyBankJsonTemplate() {
+            const temp = document.createElement('textarea');
+            temp.value = getBankJsonTemplate();
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('JSON şablonu panoya kopyalandı.', 'success');
+        }
+
+        function validateAndPreviewJSON() {
+            const raw = document.getElementById('jsonPasteArea').value.trim();
+            const status = document.getElementById('jsonValidationStatus');
+            const previewBox = document.getElementById('jsonLivePreviewBox');
+            const previewList = document.getElementById('jsonLivePreviewList');
+
+            if (!raw) {
+                status.className = 'text-xs px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-2';
+                status.innerHTML = `<i class="fa-solid fa-circle-info text-blue-500"></i><span>JSON verisi girildiğinde şema kontrolü ve canlı önizleme burada görünür.</span>`;
+                previewBox.classList.add('hidden');
+                return null;
+            }
+
+            try {
+                const parsed = JSON.parse(raw);
+                const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : [parsed]);
+                if (arr.length === 0) throw new Error('Kayıt dizisi boş.');
+
+                const validTypes = ['EK_HESAP', 'KREDI_KARTI', 'KREDI'];
+                const normalized = arr.map((item, idx) => {
+                    if(Array.isArray(item.installments)) {
+                        if(!item.id || !item.bankName || item.productType !== 'KREDI' || !item.installments.length) throw Error('Geçersiz kredi planı');
+                        const seen=new Set(); for(const i of item.installments) { if(!/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)||!Number.isFinite(i.amount)||i.amount<0||seen.has(i.installmentNo)|| (i.paidAmount!=null && (!Number.isFinite(i.paidAmount)||i.paidAmount<0||i.paidAmount>i.amount))) throw Error('Geçersiz taksit: '+i.installmentNo); seen.add(i.installmentNo); }
+                        return {...item};
+                    }
+                    if (['KMH','EK_HESAP','KREDI_KARTI'].includes(item.productType) && ('delayStatus' in item || 'trackingDate' in item)) return {...item};
+                    const pType = validTypes.includes(item.productType) ? item.productType : 'EK_HESAP';
+                    if (!item.bankName && !item.title) {
+                        throw new Error(`${idx + 1}. kayıtta "bankName" veya "title" alanı eksik.`);
+                    }
+                    if (!item.dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(item.dueDate)) {
+                        throw new Error(`${idx + 1}. kayıtta "dueDate" YYYY-AA-GG formatında olmalı.`);
+                    }
+                    return {
+                        ...item,
+                        id: item.id || generateId(),
+                        productType: pType,
+                        bankName: (item.bankName || 'Banka').toString().trim(),
+                        title: (item.title || pType).toString().trim(),
+                        limit: Number(item.limit) || 0,
+                        usedAmount: Number(item.usedAmount) || 0,
+                        dayCount: item.dayCount ?? '',
+                        rolloverAmount: item.rolloverAmount ?? '',
+                        statementAmount: Number(item.statementAmount) || 0,
+                        minPayment: Number(item.minPayment) || 0,
+                        chainedCount: Number(item.chainedCount) || 1,
+                        day89Amount: Number(item.day89Amount) || 0,
+                        principal: Number(item.principal) || 0,
+                        installment: Number(item.installment) || 0,
+                        accruedInterest: item.accruedInterest ?? '',
+                        overdueAmountOverride: item.overdueAmountOverride ?? null,
+                        monthlyRate: (item.monthlyRate === null || item.monthlyRate === undefined || item.monthlyRate === '') ? 0 : (Number(item.monthlyRate) || 0),
+                        dueDate: item.dueDate,
+                        manualDelayDays: item.manualDelayDays ?? '',
+                        notes: item.notes ? String(item.notes).trim() : ''
+                    };
+                });
+
+                status.className = 'text-xs px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 font-semibold';
+                status.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i><span>Geçerli Banka JSON verisi! <strong>${normalized.length} kayıt</strong> önizlendi.</span>`;
+
+                previewBox.classList.remove('hidden');
+                previewList.innerHTML = normalized.map(n => {
+                    const m = calculateBankProductMetrics(n);
+                    return `
+                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
+                            <div class="flex items-center justify-between font-bold">
+                                <span>${escapeHTML(n.bankName)} — ${escapeHTML(n.title)}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">${n.productType}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-1 flex justify-between">
+                                <span>${m.statusLabel}</span>
+                                <strong class="text-slate-800 dark:text-slate-200">Borç: ${formatCurrency(m.totalDebt)}</strong>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return normalized;
+            } catch (err) {
+                status.className = 'text-xs px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 flex items-center gap-2 font-semibold';
+                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-500"></i><span>JSON Hatası: ${escapeHTML(err.message)}</span>`;
+                previewBox.classList.add('hidden');
+                return null;
+            }
+        }
+
+        function applyJsonImport() {
+            const validList = validateAndPreviewJSON();
+            if (!validList) {
+                showToast('Lütfen geçerli bir JSON verisi girin.', 'error');
+                return;
+            }
+
+            const mode = document.querySelector('input[name="jsonImportMode"]:checked').value;
+            if (mode === 'REPLACE') {
+                bankRecords = validList;
+            } else {
+                validList.forEach(item => {
+                    const idx = bankRecords.findIndex(r => r.id === item.id);
+                    if (idx !== -1) bankRecords[idx] = item;
+                    else bankRecords.push(item);
+                });
+            }
+
+            updateSampleBanner();
+            saveBankRecords();
+            closeJsonModal();
+            renderAll();
+            showToast(`${validList.length} banka kaydı aktarıldı.`, 'success');
+        }
+
+        function handleJsonFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                document.getElementById('jsonPasteArea').value = ev.target.result;
+                const valid = validateAndPreviewJSON();
+                if (valid) {
+                    showToast('Dosya hazır; aktarım modunu seçip onaylayın.', 'info');
+                } else {
+                    showToast('Dosyadaki JSON formatı doğrulanamadı.', 'error');
+                }
+                e.target.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function exportBankJSON() {
+            const payload = {
+                ...sourceEnvelope,
+                schemaVersion: 4,
+                system: 'BankaAjandam',
+                exportedAt: new Date().toISOString(),
+                count: bankRecords.length,
+                records: bankRecords
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "Banka_Ajandasi.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('JSON yedeği indirildi.', 'success');
+        }
+
+        function exportBankCSV() {
+            const computed = bankRecords.map(calculateBankProductMetrics);
+            const headers = ['Banka', 'Ürün Tipi', 'Başlık', 'Vade', 'Gecikme Gün', 'Durum', 'Gecikme Tutarı', '1 Ay Öne Alma', 'İşlenen Faiz', 'Toplam Borç'];
+            const rows = computed.map(c => [
+                `"${(c.bankName || '').replace(/"/g, '""')}"`,
+                c.productType,
+                `"${(c.title || '').replace(/"/g, '""')}"`,
+                c.dueDate,
+                c.delayDays,
+                `"${c.statusLabel}"`,
+                c.overdueAmount.toFixed(2),
+                c.rolloverOneMonthAmount.toFixed(2),
+                c.accruedInterest.toFixed(2),
+                c.totalDebt.toFixed(2)
+            ]);
+            const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `banka_rapor_${formatDateISO(new Date())}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV raporu indirildi.', 'success');
+        }
+
+        function resetAllBankDataConfirm() {
+            openConfirmModal(
+                'Tüm Banka Verilerini Sil',
+                'Kayıtlı tüm banka ürünleri silinecek. Emin misiniz?',
+                () => {
+                    bankRecords = [];
+
+                    saveBankRecords();
+                    updateSampleBanner();
+                    closeJsonModal();
+                    renderAll();
+                    showToast('Tüm banka verileri silindi.', 'info');
+                }
+            );
+        }
+
+        // ---------------------------------------------------------------------
+        // SEKME, TEMA, ONAY VE BİLDİRİM YARDIMCILARI
+        // ---------------------------------------------------------------------
+        function switchTab(tab) {
+            activeTab = tab;
+            const map = {
+                delays: { view: 'view-delays', btn: 'tabBtn-delays', activeCls: ['border-red-600', 'text-red-600', 'dark:text-red-400', 'font-bold'] },
+                due: { view: 'view-due', btn: 'tabBtn-due', activeCls: ['border-amber-600', 'text-amber-600', 'dark:text-amber-400', 'font-bold'] },
+                plan: { view: 'view-plan', btn: 'tabBtn-plan', activeCls: ['border-blue-600', 'text-blue-600', 'dark:text-blue-400', 'font-bold'] },
+                products: { view: 'view-products', btn: 'tabBtn-products', activeCls: ['border-blue-600', 'text-blue-600', 'dark:text-blue-400', 'font-bold'] }
+            };
+
+            Object.keys(map).forEach(k => {
+                const viewEl = document.getElementById(map[k].view);
+                const btnEl = document.getElementById(map[k].btn);
+                const isTarget = k === tab;
+                viewEl.classList.toggle('hidden', !isTarget);
+
+                btnEl.classList.remove('border-red-600', 'text-red-600', 'dark:text-red-400', 'border-amber-600', 'text-amber-600', 'dark:text-amber-400', 'border-blue-600', 'text-blue-600', 'dark:text-blue-400', 'font-bold', 'border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
+                if (isTarget) {
+                    btnEl.classList.add(...map[k].activeCls);
+                } else {
+                    btnEl.classList.add('border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
+                }
+            });
+        }
+
+        function openConfirmModal(title, msg, cb) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = msg;
+            confirmCallback = cb;
+            document.getElementById('confirmModalActionBtn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+            const m = document.getElementById('confirmModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const m = document.getElementById('confirmModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved ? saved === 'dark' : prefersDark;
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeIcon(isDark);
+        }
+
+        function updateThemeIcon(isDark) {
+            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-red-600 text-white', info: 'bg-slate-800 text-white' };
+            el.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        // ---------------------------------------------------------------------
+        // ANA RENDER VE BAŞLATMA
+        // ---------------------------------------------------------------------
+        function renderAll() {
+            updateSampleBanner();
+            const allComputed = bankRecords.map(calculateBankProductMetrics);
+            populateBankFilterOptions(allComputed);
+            const filtered = getFilteredBankList(allComputed);
+
+            updateBankKPIs(filtered);
+            renderTrackingOverview(filtered);
+            renderDueSoonView(filtered.flatMap(x=>x.installments ? scheduleRows(x).filter(y=>['DUE_TODAY','DUE_SOON'].includes(y.bucket)) : [x]));
+            renderProductsGrid(filtered.filter(x=>x.productType==='KREDI')); document.getElementById("productsGridContainer").insertAdjacentHTML("beforeend",filtered.filter(x=>x.productType!=="KREDI").map(trackingCard).join(""));
+            runChainSimulator();
+            renderPlan();
+            if(filtered.some(x=>x.interestUnknown)) document.getElementById("kpiTotalInterest").textContent += " + bilinmeyen";
+        }
+
+
+
+const moneyRound = n=>Math.round((n+Number.EPSILON)*100)/100;
+function scheduleRows(r){
+ const today=formatDateISO(new Date());
+ return r.installments.filter(i=>i.paidAmount!=null && i.amount-i.paidAmount>0.005).map(i=>{
+ const days=Math.round((Date.parse(i.dueDate)-Date.parse(today))/86400000), balance=moneyRound(i.amount-i.paidAmount), late=Math.max(0,-days), rate=r.monthlyLateInterestRate, daily=late&&rate!=null?balance*rate/3000:0, interest=moneyRound(daily*late);
+ return {...r,title:r.title+' • '+i.installmentNo+'. taksit',dueDate:i.dueDate,delayDays:late,daysUntilDue:days,bucket:late?'DELAYED':days===0?'DUE_TODAY':days<=14?'DUE_SOON':'UPCOMING',statusLabel:late?late+' Gün Gecikmede':days===0?'Bugün Vadesi Geldi':days+' Gün Kaldı',overdueAmount:late?balance:0,dueSoonAmount:days>=0&&days<=14?balance:0,totalDebt:balance,rolloverOneMonthAmount:balance+interest,accruedInterest:interest,dailyInterestAccrual:moneyRound(daily),interestUnknown:late>0&&rate==null,extraInfo:{principal:i.remainingPrincipal,installment:balance}};
+ });
+}
+function scheduleMetrics(r){
+ const rows=scheduleRows(r).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)), first=rows[0], sum=k=>moneyRound(rows.reduce((a,b)=>a+b[k],0)), unknown=r.installments.filter(i=>i.paidAmount==null), principal=moneyRound(r.originalPrincipal-r.installments.reduce((a,i)=>a+(i.paidAmount!=null&&i.paidAmount>=i.amount?i.principal||0:0),0));
+ return {...r,...(first||{dueDate:r.installments.at(-1).dueDate,delayDays:0,daysUntilDue:99999,bucket:'UPCOMING',statusLabel:unknown.length?'Teyit bekliyor':'Kapandı'}),title:r.title,notes:(r.notes||'')+' • Kalan planlı taksit: '+formatCurrency(sum('totalDebt'))+(unknown.length?' • '+unknown.length+' taksit teyit bekliyor.':'')+' • Anapara tahmini; kısmi ödeme dağılımı hariç.',totalDebt:principal+sum('accruedInterest'),overdueAmount:sum('overdueAmount'),dueSoonAmount:sum('dueSoonAmount'),overdueCount:rows.filter(x=>x.delayDays>0).length,dueSoonCount:rows.filter(x=>x.dueSoonAmount>0).length,rolloverOneMonthAmount:first?.rolloverOneMonthAmount||0,accruedInterest:sum('accruedInterest'),dailyInterestAccrual:sum('dailyInterestAccrual'),interestUnknown:rows.some(x=>x.interestUnknown),extraInfo:{principal,installment:first?.extraInfo.installment||0}};
+}
+let activeSchedule=null;
+function openSchedule(id){
+ activeSchedule=id; const r=bankRecords.find(x=>x.id===id); const d=document.getElementById('scheduleDialog');
+ document.getElementById('scheduleTitle').textContent=r.bankName+' — '+r.title;
+ document.getElementById('scheduleBody').innerHTML=r.installments.map((i,n)=>{const days=Math.round((Date.parse(formatDateISO(new Date()))-Date.parse(i.dueDate))/86400000);const status=i.paidAmount==null?'Teyit bekliyor':i.paidAmount>=i.amount?'Ödendi':days>0?days+' gün gecikme':days===0?'Bugün':'Bekliyor';return `<tr class="border-b border-slate-200 dark:border-slate-700"><td class="p-2">${i.installmentNo}</td><td><input class="bg-transparent" type="date" id="sd${n}" value="${escapeHTML(i.dueDate)}"></td><td>${formatCurrency(i.amount)}</td><td>${formatCurrency(i.principal)}</td><td>${formatCurrency(i.interestAndTax)}</td><td>${formatCurrency(i.remainingPrincipal)}</td><td>${status}</td><td><input class="w-28 border rounded bg-transparent" type="number" min="0" max="${i.amount}" step="0.01" id="sp${n}" value="${i.paidAmount??''}"></td><td><input class="bg-transparent" type="date" id="st${n}" value="${escapeHTML(i.paymentDate||'')}"></td><td><button class="text-blue-600" onclick="saveInstallment(${n})">Kaydet</button></td></tr>`}).join(''); if(!d.open)d.showModal();
+}
+function saveInstallment(n){const r=bankRecords.find(x=>x.id===activeSchedule),i=r.installments[n],raw=document.getElementById('sp'+n).value,paid=raw===''?null:Number(raw),date=document.getElementById('st'+n).value||null,due=document.getElementById('sd'+n).value;if(!due||paid!==null&&(!Number.isFinite(paid)||paid<0||paid>i.amount)){showToast('Geçersiz tutar veya tarih','error');return;}i.paymentEdits=[...(i.paymentEdits||[]),{at:new Date().toISOString(),previousPaidAmount:i.paidAmount,paidAmount:paid,previousPaymentDate:i.paymentDate,paymentDate:date,previousDueDate:i.dueDate,dueDate:due}];i.paidAmount=paid;i.paymentDate=date;i.dueDate=due;saveBankRecords();renderAll();openSchedule(activeSchedule);}
+
+let sourceEnvelope={}, delayTab='ALL', trackingId=null;
+const delta=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000);
+const todayISO=()=>formatDateISO(new Date());
+function delayClass(d){return d==null||!Number.isFinite(d)?'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300':d===0?'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300':d<=28?'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300':d<=59?'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300':d<=88?'bg-orange-600 text-white dark:bg-orange-600 dark:text-white':'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300';}
+function trackingMetrics(r){
+ const today=todayISO(), card=r.productType==='KREDI_KARTI', due=r.confirmedDueDate||null;
+ let d=r.delayAnchorDays!=null&&r.delayAnchorDate?Math.max(0,r.delayAnchorDays+delta(today,r.delayAnchorDate)):due?Math.max(0,delta(today,due)):null;
+ const minimum=r.minPayment??null, remaining=r.remainingMinimum??minimum;
+ if(r.delayStatus==='cleared'){d=due&&remaining!==0?Math.max(0,delta(today,due)):0;if(due&&remaining==null&&delta(today,due)>0)d=null;}
+ const until=due?delta(due,today):99999, late=d>0, bucket=late?'DELAYED':d===null?'UNKNOWN':until===0?'DUE_TODAY':until>0&&until<=14?'DUE_SOON':'UPCOMING';
+ return {...r,productType:card?'KREDI_KARTI':'EK_HESAP',bankName:r.bankName||'Banka teyit bekliyor',delayDays:d,daysUntilDue:until,bucket,statusLabel:d==null?'Gecikme teyit bekliyor':d+' gün',totalDebt:r.totalDebt??r.usedAmount??null,overdueAmount:late?(card?remaining:r.totalDebt??r.usedAmount??null):0,dueSoonAmount:!late&&until>=0&&until<=14?remaining:0,rolloverOneMonthAmount:remaining,accruedInterest:r.accruedInterest??null,dailyInterestAccrual:null,interestUnknown:true,extraInfo:{limit:r.limit,usedAmount:r.totalDebt,dayCount:d,statementAmount:r.statementAmount,minPayment:remaining,chainedCount:1,day89Amount:remaining,daysTo90:d==null?null:Math.max(0,90-d)}};
+}
+function delayAccent(d){return d==null||!Number.isFinite(d)?'#94a3b8':d===0?'#16a34a':d<=28?'#2563eb':d<=59?'#eab308':d<=88?'#ea580c':'#dc2626';}
+function delayLabel(d,r){if(d>0)return d+' gün gecikmede';if(d===0){if(r.daysUntilDue===0)return 'Bugün son ödeme günü';if(r.daysUntilDue>0&&r.daysUntilDue<99999)return 'Ödemeye '+r.daysUntilDue+' gün kaldı';return 'Gecikme yok';}return 'Vade / gecikme belirsiz';}
+function overviewMetric(label,value){return `<div class="min-w-0"><div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">${label}</div><div class="text-sm font-semibold break-words">${value}</div></div>`;}
+function overviewRow(r,metrics,details,action){const id=escapeHTML(r.id);return `<article style="border-left:4px solid ${delayAccent(r.delayDays)}" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-sm px-4 py-3"><div class="grid grid-cols-1 lg:grid-cols-[minmax(220px,1.2fr)_minmax(0,3fr)_auto] gap-3 lg:items-center"><div class="flex items-start gap-3 min-w-0"><span class="shrink-0 w-[110px] text-center rounded-lg px-2 py-2 text-sm font-extrabold ${delayClass(r.delayDays)}">${delayLabel(r.delayDays,r)}</span><div class="min-w-0">${getProductBadge(r.productType)}<h3 class="font-bold mt-1 break-words">${escapeHTML(r.bankName)}</h3><p class="text-xs text-slate-500 dark:text-slate-400 break-words">${escapeHTML(r.title)}</p></div></div><div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-2">${metrics}</div><div class="flex lg:flex-col items-end justify-end gap-2 no-print"><button class="rounded-lg px-3 py-2 bg-slate-100 dark:bg-slate-800 text-xs font-semibold whitespace-nowrap" onclick="openProductModal('${id}')">${action}</button><button class="text-xs text-slate-500 px-2" onclick="deleteProduct('${id}')">Sil</button></div></div>${details?`<div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">${details}</div>`:''}</article>`;}
+function trackingCard(r){const d=r.delayDays,card=r.productType==='KREDI_KARTI',date=r.trackingDate,t=date?delta(date,todayISO()):null,risk=d>0?addDaysISO(parseLocalDate(todayISO()),90-d):null;const metrics=overviewMetric('Toplam borç',formatCurrency(r.totalDebt))+overviewMetric(card?'Kalan asgari':'Kapatma tutarı',formatCurrency(r.extraInfo?.minPayment??r.rolloverOneMonthAmount))+overviewMetric('Takip tarihi',date?formatDateTR(date)+' • '+(t>=0?t+' gün kaldı':-t+' gün geçti'):'Belirsiz')+overviewMetric('90. gün',risk?formatDateTR(risk):'—');const details=`<div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500 dark:text-slate-400"><span>Son ödeme: ${r.confirmedDueDate?formatDateTR(r.confirmedDueDate):'Teyit bekliyor'}</span><span>Yeni ekstre: ${r.nextStatementDate?formatDateTR(r.nextStatementDate):'Belirsiz'}</span>${r.restructuringStatus&&r.restructuringStatus!=='unknown'?`<span>Yapılandırma: ${r.restructuringStatus==='confirmed'?'Onaylı':r.restructuringStatus==='no'?'Hayır':'Teyit bekliyor'}</span>`:''}</div>`;return overviewRow(r,metrics,details,'Düzenle / ödeme');}
+function renderTrackingOverview(list){
+ const tabs=[['ALL','Tüm Ürünler','fa-layer-group'],['KREDI','Kredi','fa-landmark'],['EK_HESAP','KMH','fa-wallet'],['KREDI_KARTI','Kredi Kartı','fa-credit-card']];
+
+ document.getElementById('delayTabs').innerHTML=tabs.map(([t,n,icon])=>`<button aria-pressed="${delayTab===t}" onclick="delayTab='${t}';renderAll()" class="flex-1 min-w-fit whitespace-nowrap px-3 py-3 rounded-xl text-xs sm:text-sm font-bold transition ${delayTab===t?'bg-blue-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'}"><i class="fa-solid ${icon} mr-1.5"></i>${n} <span class="ml-1 opacity-75">${list.filter(r=>t==='ALL'||r.productType===t).length}</span></button>`).join('');
+ document.getElementById('delaysTableWrapper').style.display='none';document.getElementById('delaysCardsContainer').innerHTML='';document.getElementById('noDelaysState').classList.add('hidden');
+ const selected=list.filter(r=>delayTab==='ALL'||r.productType===delayTab);
+ document.getElementById('delaysBannerBalance').textContent=formatCurrency(selected.reduce((a,r)=>a+(r.overdueAmount||0),0))+(selected.some(r=>r.overdueAmount==null)?' + belirsiz':'');
+ document.getElementById('delaysBannerDailyAccrual').textContent=formatCurrency(selected.reduce((a,r)=>a+(r.dailyInterestAccrual||0),0))+(selected.some(r=>r.interestUnknown)?' + belirsiz':'');
+ const rows=selected.slice().sort((a,b)=>(b.delayDays??-1)-(a.delayDays??-1));
+ document.getElementById('delayOverview').innerHTML=rows.map(r=>r.productType==='KREDI'?loanOverview(r):trackingCard(r)).join('')||'<div class="py-10 text-center text-slate-500">Seçili filtrelerde ürün bulunamadı.</div>';
+}
+
+function loanOverview(r){const metrics=overviewMetric('Kalan borç',formatCurrency(r.totalDebt))+overviewMetric('Gecikmiş tutar',formatCurrency(r.overdueAmount))+overviewMetric('Vade',formatDateTR(r.dueDate))+overviewMetric('90. güne kalan',r.delayDays>0?Math.max(0,90-r.delayDays)+' gün':'—');const details=r.installments?scheduleRows(r).filter(x=>x.delayDays>0).map(x=>`<div class="inline-flex items-center gap-2 text-xs mr-4 mb-1"><span>${formatDateTR(x.dueDate)} • ${formatCurrency(x.overdueAmount)}</span><span class="px-2 py-0.5 rounded ${delayClass(x.delayDays)}">${x.delayDays} gün</span></div>`).join(''):'';return overviewRow(r,metrics,details,'Ödeme planı / Düzenle');}
+function openTracking(id){trackingId=id;const r=bankRecords.find(x=>x.id===id), el=document.getElementById('trackingDialog');const fields=[['bankName','Banka','text'],['cardLast4','Son dört hane','text'],['totalDebt','Toplam borç','number'],['limit','Limit','number'],['statementAmount','Ekstre borcu','number'],['minPayment','Asgari / kapatma tutarı','number'],['remainingMinimum','Kalan asgari','number'],['trackingDate','Takip tarihi','date'],['confirmedDueDate','Kesin son ödeme tarihi','date'],['statementDate','Ekstre kesimi','date'],['nextStatementDate','Yeni ekstre kesimi','date'],['delayAnchorDays','Referans gecikme günü','number'],['delayAnchorDate','Referans tarihi','date']];el.innerHTML=`<h2 class="font-bold mb-3">${escapeHTML(r.title)}</h2><form onsubmit="saveTracking(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3">${fields.map(([k,l,t])=>`<label class="text-xs">${l}<input name="${k}" type="${t}" ${t==='number'?'min="0" step="any"':''} value="${escapeHTML(String(r[k]??''))}" class="block w-full border rounded-lg p-2 bg-transparent"></label>`).join('')}</div><label class="text-xs">Yapılandırma<select name="restructuringStatus" class="block bg-transparent border rounded p-2"><option value="unknown">Belirsiz</option><option value="suspected">Şüpheli</option><option value="confirmed">Onaylı</option><option value="no">Hayır</option></select></label><div class="grid grid-cols-2 gap-2"><label class="text-xs">Yeni ödeme tutarı<input name="payment" type="number" min="0" step="0.01" class="block w-full border rounded p-2 bg-transparent"></label><label class="text-xs">Ödeme tarihi<input name="paymentDate" type="date" value="${todayISO()}" class="block w-full border rounded p-2 bg-transparent"></label></div><label class="text-xs"><input type="checkbox" name="cleared"> Banka gecikmenin kapandığını teyit etti</label><p class="text-xs">Asgari tamamen ödenirse sayaç sıfırlanır. Yeni ekstre için yeni asgari ve kesin vade girin. Ödeme geçmişi korunur.</p><button class="bg-blue-600 text-white rounded-lg px-4 py-2">Kaydet</button> <button type="button" onclick="document.getElementById('trackingDialog').close()">Kapat</button></form>`;el.querySelector('select').value=r.restructuringStatus||'unknown';if(!el.open)el.showModal();}
+function saveTracking(e){e.preventDefault();const f=new FormData(e.target),r=bankRecords.find(x=>x.id===trackingId),old={...r};for(const k of ['bankName','cardLast4','trackingDate','confirmedDueDate','statementDate','nextStatementDate','delayAnchorDate','restructuringStatus'])r[k]=f.get(k)||null;for(const k of ['totalDebt','limit','statementAmount','minPayment','remainingMinimum','delayAnchorDays'])r[k]=f.get(k)===''?null:Number(f.get(k));if(r.cardLast4&&!/^\d{4}$/.test(r.cardLast4)){Object.assign(r,old);return showToast('Son dört hane geçersiz','error');}if(r.cardLast4)r.title='Kredi Kartı •••• '+r.cardLast4+(r.cardName?' '+r.cardName:'');const amount=Number(f.get('payment')),date=f.get('paymentDate');if(amount>0&&(!date||date>todayISO())){Object.assign(r,old);return showToast('Ödeme tarihi geçersiz','error');}let cleared=f.has('cleared');if(amount>0){const remaining=r.remainingMinimum??r.minPayment;r.payments=[...(r.payments||[]),{amount,paymentDate:date}];if(r.totalDebt!=null)r.totalDebt=Math.max(0,moneyRound(r.totalDebt-amount));if(remaining!=null){r.remainingMinimum=Math.max(0,moneyRound(remaining-amount));if(r.remainingMinimum===0&&r.productType==='KREDI_KARTI')cleared=true;}}if(cleared){r.delayStatus='cleared';r.delayAnchorDays=0;r.delayAnchorDate=date||todayISO();r.remainingMinimum=0;r.statements=[...(r.statements||[]),{statementDate:r.statementDate,dueDate:r.confirmedDueDate,minPayment:r.minPayment,closedAt:date||todayISO()}];r.confirmedDueDate=null;}else if(r.confirmedDueDate&&r.confirmedDueDate!==old.confirmedDueDate){r.delayAnchorDays=null;r.delayAnchorDate=null;r.delayStatus='confirmed_due';if(r.remainingMinimum===0)r.remainingMinimum=r.minPayment;}r.edits=[...(r.edits||[]),{at:new Date().toISOString(),previous:{delayAnchorDays:old.delayAnchorDays,delayAnchorDate:old.delayAnchorDate,confirmedDueDate:old.confirmedDueDate,minPayment:old.minPayment}}];document.getElementById('trackingDialog').close();renderAll();showToast('Kaydedildi. Kalıcı kayıt için JSON indir.','success');}
+
+
+function planRows(records,month){
+ const rows=[], valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d.startsWith(month+'-'), num=v=>v==null||v===''?null:Number(v);
+ for(const r of records){const base={id:r.id,bank:r.bankName||'Banka teyit bekliyor',title:r.title||'',type:r.productType==='KMH'?'EK_HESAP':r.productType};
+ if(Array.isArray(r.installments)){for(const i of r.installments){if(!valid(i.dueDate))continue;rows.push({...base,date:i.dueDate,amount:num(i.amount),scheduled:num(i.amount),principal:i.remainingPrincipal==null||i.principal==null?null:moneyRound(i.remainingPrincipal+i.principal),detail:i.installmentNo+'/'+(r.totalInstallments||r.installments.length),status:i.paidAmount==null?'Ödeme teyit bekliyor':i.paidAmount>=i.amount?'Ödendi':i.paidAmount>0?'Kısmi ödeme: '+formatCurrency(i.paidAmount):'Planlı taksit'});}continue;}
+ if(base.type==='KREDI_KARTI'||base.type==='EK_HESAP'){
+ const seen=new Set();
+ const add=(date,amount,statement,status)=>{if(!valid(date)||seen.has(date))return;seen.add(date);rows.push({...base,date,amount:num(amount),scheduled:num(amount),principal:null,detail:statement?'Ekstre: '+formatDateTR(statement):'—',status});};
+ for(const st of r.statements||[])add(st.dueDate,st.minPayment,st.statementDate,st.closedAt?'Ödendi':'Planlı ödeme');
+ const date=r.confirmedDueDate||r.trackingDate||(!r.dueDateStatus?r.dueDate:null);
+ const tracking=!r.confirmedDueDate&&!!r.trackingDate;
+ // Only amounts attached to the planned period, never the aggregate overdue balance.
+ const amount=base.type==='KREDI_KARTI'?(tracking&&r.delayAnchorDays>0?null:r.minPayment):r.rolloverAmount;
+ add(date,amount,r.statementDate,tracking?'Takip tarihi • teyit bekliyor':'Planlı ödeme');
+ if(r.trackingDate!==date)add(r.trackingDate,null,null,'Takip tarihi • tutar teyit bekliyor');
+ }else if(valid(r.dueDate)){rows.push({...base,date:r.dueDate,amount:num(r.installment),scheduled:num(r.installment),principal:num(r.principal),detail:'—',status:'Planlı taksit'});}
+ }return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.bank.localeCompare(b.bank,'tr'));
+}
+let currentPlanRows=[];
+function setPlanMonth(offset){const n=new Date();document.getElementById('planMonth').value=formatDateISO(new Date(n.getFullYear(),n.getMonth()+offset,1)).slice(0,7);renderPlan();}
+function shiftPlanMonth(offset){const el=document.getElementById('planMonth'),[y,m]=el.value.split('-').map(Number);el.value=formatDateISO(new Date(y,m-1+offset,1)).slice(0,7);renderPlan();}
+const planGroups=[['KREDI','Kredi Ödemeleri'],['KREDI_KARTI','Kredi Kartı Ödemeleri'],['EK_HESAP','KMH Ödemeleri']];
+const planSum=(a,k)=>moneyRound(a.reduce((n,r)=>n+(r[k]??0),0));
+function planPrincipal(a){const seen=new Set();return a.filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});}
+function planMoney(v){return v==null?'Belirsiz':formatCurrency(v);}
+function planDate(d){return d.split('-').reverse().join('.');}
+function planHeaders(k){return k==='KREDI'?['Tarih','Banka / Ürün','Anapara (taksit öncesi)','Taksit','Tutar','Ödeme']:['Tarih','Banka / Ürün','Ekstre','Tutar','Ödeme'];}
+function renderPlan(){const input=document.getElementById('planMonth');if(!input)return;if(!input.value){const n=new Date();input.value=formatDateISO(new Date(n.getFullYear(),n.getMonth()+1,1)).slice(0,7);}const month=input.value,rows=planRows(bankRecords,month),loans=rows.filter(r=>r.type==='KREDI'),principal=planPrincipal(loans);currentPlanRows=rows;const esc=escapeHTML,unknown=(a,k)=>a.filter(r=>r[k]==null).length,total=(a,k)=>planMoney(planSum(a,k))+(unknown(a,k)?' + '+unknown(a,k)+' belirsiz':'');
+ document.getElementById('planReport').innerHTML=`<div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-5"><h2 class="text-xl font-extrabold text-center uppercase">${TR_MONTHS[Number(month.slice(5))-1]} ${month.slice(0,4)} Ödeme Planı</h2><p class="text-xs text-center text-slate-500 mt-1">${rows.length} planlı kayıt • Ayın tamamı</p><div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">${[['Toplam plan anapara',total(principal,'principal')],['Toplam kredi taksiti',total(loans,'amount')],['Kart ödemeleri',total(rows.filter(r=>r.type==='KREDI_KARTI'),'amount')],['Genel ödeme toplamı',total(rows,'amount')]].map(([l,v])=>`<div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3"><div class="text-xs text-slate-500">${l}</div><div class="font-bold text-lg">${v}</div></div>`).join('')}</div></div>`+planGroups.map(([k,l])=>{const a=rows.filter(r=>r.type===k),credit=k==='KREDI';return `<section class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"><h3 class="px-4 py-3 bg-slate-800 text-white font-bold uppercase">${l} (${a.length})</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-xs bg-slate-100 dark:bg-slate-800 border-b"><tr>${planHeaders(k).map(x=>`<th class="p-3">${x}</th>`).join('')}</tr></thead><tbody>${a.map(r=>`<tr class="border-b border-slate-200 dark:border-slate-800 even:bg-slate-50 dark:even:bg-slate-800/30"><td class="p-3 whitespace-nowrap font-semibold">${planDate(r.date)}</td><td class="p-3"><strong>${esc(r.bank)}</strong> <span class="text-xs">${esc(r.title)}</span></td>${credit?`<td class="p-3 whitespace-nowrap">${planMoney(r.principal)}</td>`:''}<td class="p-3 text-xs">${esc(r.detail)}</td><td class="p-3 font-bold whitespace-nowrap">${planMoney(r.amount)}</td><td class="p-3 text-xs">${esc(r.status)} <button class="no-print text-blue-600 block font-semibold" onclick="openProductModal(bankRecords[${bankRecords.findIndex(x=>x.id===r.id)}].id)">Düzenle</button></td></tr>`).join('')||`<tr><td colspan="${credit?6:5}" class="p-4 text-slate-500">Bu dönemde kayıt yok.</td></tr>`}</tbody><tfoot><tr class="bg-emerald-50 dark:bg-emerald-950/40 font-bold"><td colspan="2" class="p-3">TOPLAM</td>${credit?`<td class="p-3">${total(planPrincipal(a),'principal')}</td>`:''}<td></td><td class="p-3">${total(a,'amount')}</td><td></td></tr></tfoot></table></div></section>`}).join('')+'<p class="text-xs text-slate-500">Anapara, her kredinin seçilen aydaki ilk taksitinden önceki plan bakiyesidir; aynı kredi iki kez sayılmaz. Takip tarihleri kesin vade değildir. Devreden borç ve gecikme faizi dahil değildir.</p>';}
+function printPlan(){document.body.classList.add('plan-print');window.print();document.body.classList.remove('plan-print');}
+function exportPlanCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>v==null?'Belirsiz':Number(v).toFixed(2).replace('.',','),safe=v=>/^[=+@-]/.test(String(v))?"'"+v:v;const month=document.getElementById('planMonth').value,lines=[[TR_MONTHS[Number(month.slice(5))-1]+' '+month.slice(0,4)+' ÖDEME PLANI']];for(const [k,l] of planGroups){const a=currentPlanRows.filter(r=>r.type===k),credit=k==='KREDI';lines.push([], [l.toUpperCase()],planHeaders(k));for(const r of a)lines.push([planDate(r.date),safe(r.bank+' '+r.title),...(credit?[n(r.principal)]:[]),r.detail,n(r.amount),r.status]);lines.push(['TOPLAM','',...(credit?[n(planSum(planPrincipal(a),'principal'))]:[]),'',n(planSum(a,'amount')),a.filter(r=>r.amount==null).length+' belirsiz tutar']);}lines.push([],['GENEL BİLİNEN ÖDEME TOPLAMI',n(planSum(currentPlanRows,'amount'))]);const csv='\uFEFF'+lines.map(a=>a.map(q).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='BankaAjandam_Odeme_Plani_'+month+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            const now = new Date();
+            const dateStr = `${now.getDate()} ${TR_MONTHS[now.getMonth()]} ${now.getFullYear()}, ${TR_DAYS[now.getDay()]}`;
+            document.getElementById('headerCurrentDate').textContent = dateStr;
+            document.getElementById('printReportDate').textContent = `Rapor Tarihi: ${dateStr}`;
+
+            await loadBankRecords();
+        });
+    </script>
+<dialog id="scheduleDialog" class="w-[96vw] max-w-7xl max-h-[90vh] rounded-2xl p-5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white backdrop:bg-black/50"><div class="flex justify-between items-center mb-3"><h2 id="scheduleTitle" class="font-bold text-lg"></h2><button onclick="document.getElementById('scheduleDialog').close()" class="px-3 py-2 rounded bg-slate-200 dark:bg-slate-700">Kapat</button></div><p class="text-xs mb-3">Ödenen tutar toplam mahsup edilen tutardır. Boş = teyit bekliyor. Her satırı ayrı kaydedin. Geçmiş banka kayıtları korunur.</p><div class="overflow-auto"><table class="w-full text-xs whitespace-nowrap"><thead><tr><th>No</th><th>Vade</th><th>Tutar</th><th>Anapara</th><th>Faiz/vergi</th><th>Plan kalan anapara</th><th>Durum</th><th>Ödenen</th><th>Ödeme tarihi</th><th></th></tr></thead><tbody id="scheduleBody"></tbody></table></div></dialog><dialog id="trackingDialog" class="w-[95vw] max-w-2xl max-h-[90vh] overflow-auto rounded-2xl p-5 bg-white dark:bg-slate-900 text-slate-900 dark:text-white backdrop:bg-black/50"></dialog></body>
+</html>
